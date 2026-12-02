@@ -1,0 +1,100 @@
+---
+import Base from '../layouts/Base.astro';
+import DoorCard from '../components/DoorCard.astro';
+import StoryCard from '../components/StoryCard.astro';
+import site from 'virtual:shan-you-mu/site';
+import { getLatestStories, getPublishedStories } from '../content';
+import { collectionsByDoor, doorKeys } from '../taxonomy';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const stories = getPublishedStories(site);
+const latest = getLatestStories(site, 6);
+const title = lang === 'en' ? site.nameEn : site.nameZh;
+const intro = lang === 'en' ? site.descriptionEn : site.descriptionZh;
+---
+
+<Base title={title} lang={lang}>
+  <section class="wrap hero">
+    <p class="eyebrow">{lang === 'en' ? 'A world anthology of love' : '全球爱情故事选集'}</p>
+    <h1>
+      {site.kind === 'main' ? (lang === 'en' ? 'Shan You Mu' : '山有木') : (lang === 'en' ? site.nameEn : site.nameZh)}
+      <span class="en">
+        {site.kind === 'main'
+          ? (lang === 'en' ? '山有木 · 全球爱情故事站' : 'Shan You Mu · Stories of Love')
+          : (lang === 'en' ? site.taglineEn : site.taglineZh)}
+      </span>
+    </h1>
+    <p class="hero-copy">{intro}</p>
+  </section>
+
+  {site.kind === 'main' && (
+    <section class="wrap section">
+      <div class="section-head">
+        <h2>{lang === 'en' ? 'Four doors' : '四道门'}</h2>
+        <span>{stories.length} {lang === 'en' ? 'stories' : '篇'}</span>
+      </div>
+      <div class="grid door-grid">
+        {doorKeys.map((door) => (
+          <DoorCard
+            door={door}
+            lang={lang}
+            count={stories.filter((story) => story.door === door).length}
+          />
+        ))}
+      </div>
+    </section>
+  )}
+
+  {site.kind === 'door' && site.door && (
+    <section class="wrap section">
+      <div class="section-head">
+        <h2>{lang === 'en' ? 'Collections' : '集合'}</h2>
+        <a href={`${prefix}/collections/`}>{lang === 'en' ? 'All collections' : '全部集合'} →</a>
+      </div>
+      <div class="grid collection-grid">
+        {collectionsByDoor[site.door].map((collection) => {
+          const count = stories.filter((story) => story.collection === collection.key).length;
+          return (
+            <a class="collection-card" href={`${prefix}/collections/${collection.key}/`}>
+              <span>{lang === 'en' ? collection.nameEn : collection.nameZh}</span>
+              <span>{count}</span>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
+  <section class="wrap section">
+    <div class="section-head">
+      <h2>{lang === 'en' ? 'Latest stories' : '最近的故事'}</h2>
+      {site.kind === 'door' && <a href={`${prefix}/stories/`}>{lang === 'en' ? 'All stories' : '全部故事'} →</a>}
+    </div>
+    {latest.length > 0 ? (
+      <div class="grid card-grid">
+        {latest.map((story) => <StoryCard story={story} lang={lang} />)}
+      </div>
+    ) : (
+      <p class="empty">
+        {lang === 'en'
+          ? 'The shelves are being prepared. The first stories will appear here once they pass sourcing, translation, and QA.'
+          : '书架正在搭建。第一批故事通过来源核对、翻译与质检后，会在这里出现。'}
+      </p>
+    )}
+  </section>
+
+  {site.kind === 'main' && (
+    <section class="wrap section">
+      <div class="section-head">
+        <h2>{lang === 'en' ? 'Browse by thread' : '按线索浏览'}</h2>
+      </div>
+      <div class="nav" style="margin-top: 1.2rem;">
+        <a href={`${prefix}/paths/`}>{lang === 'en' ? 'Paths' : '路径'}</a>
+        <a href={`${prefix}/map/`}>{lang === 'en' ? 'Map' : '地图'}</a>
+        <a href={`${prefix}/timeline/`}>{lang === 'en' ? 'Timeline' : '时间轴'}</a>
+        <a href={`https://images.cnsex.org${prefix}/`}>{lang === 'en' ? 'Image archive' : '图像库'}</a>
+      </div>
+    </section>
+  )}
+</Base>

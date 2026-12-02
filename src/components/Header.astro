@@ -1,0 +1,57 @@
+---
+import site from 'virtual:shan-you-mu/site';
+import { doors, doorKeys } from '../taxonomy';
+
+interface Props {
+  lang?: 'zh' | 'en';
+}
+
+const { lang = 'zh' } = Astro.props;
+const prefix = lang === 'en' ? '/en' : '';
+const brandHref = site.kind === 'main' ? `${prefix || '/'}` : `https://${site.domain}${prefix || '/'}`;
+const is404 = /\/404\/?$/.test(Astro.url.pathname);
+const otherLangHref = (() => {
+  if (is404) return lang === 'en' ? '/' : '/en/';
+  const path = Astro.url.pathname;
+  if (lang === 'en') return path.replace(/^\/en(?=\/|$)/, '') || '/';
+  return path === '/' ? '/en/' : `/en${path}`;
+})();
+const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
+---
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href={brandHref}>
+      {lang === 'en' ? site.nameEn : site.nameZh}
+      <small>{lang === 'en' ? site.nameZh : site.nameEn}</small>
+    </a>
+
+    <nav class="nav" aria-label={lang === 'en' ? 'Main navigation' : '主导航'}>
+      {site.kind === 'main' ? (
+        <>
+          {doorKeys.map((key) => (
+            <a
+              href={`https://${doors[key].domain}${prefix || '/'}`}
+              class={site.door === key ? 'current' : ''}
+            >
+              {lang === 'en' ? doors[key].nameEn : doors[key].nameZh}
+            </a>
+          ))}
+          <a href={`https://images.cnsex.org${prefix || '/'}`}>{navLabel('图像库', 'Images')}</a>
+          <a href={`${prefix || ''}/search/`}>{navLabel('搜索', 'Search')}</a>
+        </>
+      ) : (
+        <>
+          <a href={`${prefix || ''}/stories/`}>{navLabel('故事', 'Stories')}</a>
+          <a href={`${prefix || ''}/collections/`}>{navLabel('集合', 'Collections')}</a>
+          <a href={`${prefix || ''}/regions/`}>{navLabel('地域', 'Regions')}</a>
+          <a href={`https://images.cnsex.org${prefix || '/'}`}>{navLabel('图像库', 'Images')}</a>
+          <a href={`https://cnsex.org${prefix || '/'}`}>{navLabel('主站', 'Main')}</a>
+        </>
+      )}
+      <a href={otherLangHref} lang={lang === 'en' ? 'zh-CN' : 'en'}>
+        {lang === 'en' ? '中文' : 'EN'}
+      </a>
+    </nav>
+  </div>
+</header>

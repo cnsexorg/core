@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import StoryCard from '../components/StoryCard.astro';
+import site from 'virtual:shan-you-mu/site';
+import { getStoriesForCollection } from '../content';
+import { collectionsByDoor, getCollection } from '../taxonomy';
+
+export function getStaticPaths() {
+  if (site.kind !== 'door' || !site.door) return [];
+  return collectionsByDoor[site.door].map((collection) => ({
+    params: { collection: collection.key },
+    props: { collectionKey: collection.key },
+  }));
+}
+
+const { collectionKey } = Astro.props;
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const door = site.door;
+if (!door) throw new Error('collection.astro 只能用于分站');
+const collection = getCollection(door, collectionKey);
+if (!collection) throw new Error(`未知集合：${collectionKey}`);
+const stories = getStoriesForCollection(site, collectionKey);
+const name = lang === 'en' ? collection.nameEn : collection.nameZh;
+---
+
+<Base title={name} lang={lang}>
+  <section class="wrap section" style="padding-top: 4rem;">
+    <p class="eyebrow">{lang === 'en' ? 'Collection' : '集合'}</p>
+    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">{name}</h1>
+    <p class="hero-copy">
+      {lang === 'en'
+        ? `${stories.length} stories gathered under this thread.`
+        : `这个集合目前收有 ${stories.length} 篇故事。`}
+    </p>
+
+    {stories.length > 0 ? (
+      <div class="grid card-grid">
+        {stories.map((story) => <StoryCard story={story} lang={lang} />)}
+      </div>
+    ) : (
+      <p class="empty">
+        {lang === 'en' ? 'No stories in this collection yet.' : '这个集合还没有故事。'}
+      </p>
+    )}
+
+    <p style="margin-top: 2.5rem; font-family: var(--sans); font-size: 0.78rem;">
+      <a href={`${prefix}/collections/`}>← {lang === 'en' ? 'All collections' : '全部集合'}</a>
+    </p>
+  </section>
+</Base>

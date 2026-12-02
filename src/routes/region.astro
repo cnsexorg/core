@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import StoryCard from '../components/StoryCard.astro';
+import site from 'virtual:shan-you-mu/site';
+import { getStoriesForCulture } from '../content';
+import { getRegion, regions } from '../taxonomy';
+
+export function getStaticPaths() {
+  return regions.map((region) => ({
+    params: { region: region.key },
+    props: { regionKey: region.key },
+  }));
+}
+
+const { regionKey } = Astro.props;
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const region = getRegion(regionKey);
+if (!region) throw new Error(`未知地域：${regionKey}`);
+const stories = getStoriesForCulture(site, region.key);
+const name = lang === 'en' ? region.nameEn : region.nameZh;
+const intro = lang === 'en' ? region.introEn : region.introZh;
+---
+
+<Base title={name} lang={lang}>
+  <section class="wrap section" style="padding-top: 4rem;">
+    <p class="eyebrow">{lang === 'en' ? 'Region' : '地域'}</p>
+    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">{name}</h1>
+    <p class="hero-copy">{intro}</p>
+
+    {stories.length > 0 ? (
+      <div class="grid card-grid">
+        {stories.map((story) => <StoryCard story={story} lang={lang} />)}
+      </div>
+    ) : (
+      <p class="empty">
+        {lang === 'en' ? 'No stories from this region yet.' : '这个地域还没有故事。'}
+      </p>
+    )}
+
+    <p style="margin-top: 2.5rem; font-family: var(--sans); font-size: 0.78rem;">
+      <a href={`${prefix}/regions/`}>← {lang === 'en' ? 'All regions' : '全部地域'}</a>
+    </p>
+  </section>
+</Base>

@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import StoryCard from '../components/StoryCard.astro';
+import site from 'virtual:shan-you-mu/site';
+import { getPublishedStories } from '../content';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const stories = getPublishedStories(site);
+---
+
+<Base title={lang === 'en' ? 'Stories' : '故事'} lang={lang}>
+  <section class="wrap section" style="padding-top: 4rem;">
+    <p class="eyebrow">{lang === 'en' ? 'All stories' : '全部故事'}</p>
+    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
+      {lang === 'en' ? 'Stories' : '故事'}
+    </h1>
+    <p class="hero-copy">
+      {stories.length} {lang === 'en' ? 'stories in this door.' : '篇故事，属于这道门。'}
+    </p>
+
+    {stories.length > 0 ? (
+      <div class="grid card-grid">
+        {stories.map((story) => <StoryCard story={story} lang={lang} />)}
+      </div>
+    ) : (
+      <p class="empty">
+        {lang === 'en' ? 'The first stories are still in production.' : '第一批故事还在制作中。'}
+      </p>
+    )}
+  </section>
+</Base>

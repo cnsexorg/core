@@ -1,0 +1,64 @@
+---
+import Base from '../layouts/Base.astro';
+import site from 'virtual:shan-you-mu/site';
+import { getPublishedStories, getCollectionName, storyTitle, storyUrl } from '../content';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const stories = getPublishedStories(site);
+const items = stories.map((story) => ({
+  title: storyTitle(story, lang),
+  url: storyUrl(story, lang),
+  collection: getCollectionName(story.door, story.collection, lang),
+  year: story.year_label,
+  place: story.place,
+}));
+const json = JSON.stringify(items).replace(/</g, '\\u003c');
+---
+
+<Base title={lang === 'en' ? 'Search' : '搜索'} lang={lang}>
+  <section class="wrap section" style="padding-top: 4rem;">
+    <p class="eyebrow">{lang === 'en' ? 'Search' : '搜索'}</p>
+    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0 0 2rem; font-weight: 500; letter-spacing: -0.04em;">
+      {lang === 'en' ? 'Find a story' : '找一篇故事'}
+    </h1>
+
+    <input
+      class="search-box"
+      id="story-search"
+      type="search"
+      placeholder={lang === 'en' ? 'Title, collection, place…' : '标题、集合、地点……'}
+      aria-label={lang === 'en' ? 'Search stories' : '搜索故事'}
+    />
+    <ul class="search-results" id="search-results">
+      {items.map((item) => (
+        <li data-search={`${item.title} ${item.collection} ${item.year} ${item.place}`.toLowerCase()}>
+          <a href={item.url}>{item.title}</a>
+          <span style="color: var(--ink-soft); font-family: var(--sans); font-size: 0.72rem;"> — {item.collection}</span>
+        </li>
+      ))}
+    </ul>
+    <p class="empty" id="search-empty" style="display: none;">
+      {lang === 'en' ? 'No matching story in this door yet.' : '这道门里暂时没有匹配的故事。'}
+    </p>
+
+    <script type="application/json" id="search-data" set:html={json}></script>
+    <script is:inline>
+      const input = document.getElementById('story-search');
+      const results = document.getElementById('search-results');
+      const empty = document.getElementById('search-empty');
+      if (input && results) {
+        const items = Array.from(results.querySelectorAll('li'));
+        input.addEventListener('input', () => {
+          const query = input.value.trim().toLowerCase();
+          let visible = 0;
+          for (const item of items) {
+            const match = !query || (item.dataset.search || '').includes(query);
+            item.style.display = match ? '' : 'none';
+            if (match) visible += 1;
+          }
+          if (empty) empty.style.display = visible === 0 ? '' : 'none';
+        });
+      }
+    </script>
+  </section>
+</Base>

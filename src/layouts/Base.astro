@@ -1,0 +1,49 @@
+---
+import site from 'virtual:shan-you-mu/site';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  lang?: 'zh' | 'en';
+}
+
+const { title, description = '', lang = 'zh' } = Astro.props;
+const siteName = lang === 'en' ? site.nameEn : site.nameZh;
+const pageTitle = title === siteName ? title : `${title} · ${siteName}`;
+const is404 = /\/404\/?$/.test(Astro.url.pathname);
+const canonicalPath = is404 ? (lang === 'en' ? '/en/' : '/') : Astro.url.pathname;
+const canonical = new URL(canonicalPath, Astro.site ?? `https://${site.domain}`).href;
+const zhPath = is404 ? '/' : Astro.url.pathname.replace(/^\/en(?=\/|$)/, '') || '/';
+const enPath = is404 ? '/en/' : zhPath === '/' ? '/en/' : `/en${zhPath}`;
+const zhUrl = new URL(zhPath, `https://${site.domain}`).href;
+const enUrl = new URL(enPath, `https://${site.domain}`).href;
+---
+
+<!doctype html>
+<html lang={lang === 'en' ? 'en' : 'zh-CN'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description || (lang === 'en' ? site.descriptionEn : site.descriptionZh)} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="zh-CN" href={zhUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="x-default" href={zhUrl} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description || (lang === 'en' ? site.descriptionEn : site.descriptionZh)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta name="theme-color" content={site.accent} />
+  </head>
+  <body style={`--accent: ${site.accent};`}>
+    <Header lang={lang} />
+    <main>
+      <slot />
+    </main>
+    <Footer lang={lang} />
+  </body>
+</html>

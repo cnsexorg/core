@@ -1,0 +1,27 @@
+---
+import { doors } from '../taxonomy';
+import type { DoorKey } from '../types';
+
+interface Props {
+  door: DoorKey;
+  lang?: 'zh' | 'en';
+  count?: number;
+}
+
+const { door, lang = 'zh', count } = Astro.props;
+const item = doors[door];
+const prefix = lang === 'en' ? '/en' : '';
+const href = `https://${item.domain}${prefix || '/'}`;
+const name = lang === 'en' ? item.nameEn : item.nameZh;
+const tagline = lang === 'en' ? item.taglineEn : item.taglineZh;
+---
+
+<a class="door-card" href={href} style={`--door-accent: ${item.accent};`}>
+  <div>
+    <div class="door-name">{name}</div>
+    <div class="door-meta">{tagline}</div>
+  </div>
+  <div class="door-meta">
+    {typeof count === 'number' ? `${count} ${lang === 'en' ? 'stories' : '篇'}` : item.domain}
+  </div>
+</a>

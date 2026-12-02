@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import site from 'virtual:shan-you-mu/site';
+import { getPublishedStories } from '../content';
+import { collectionsByDoor } from '../taxonomy';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const stories = getPublishedStories(site);
+const door = site.door;
+if (!door) throw new Error('collections.astro 只能用于分站');
+const collections = collectionsByDoor[door];
+---
+
+<Base title={lang === 'en' ? 'Collections' : '集合'} lang={lang}>
+  <section class="wrap section" style="padding-top: 4rem;">
+    <p class="eyebrow">{lang === 'en' ? 'Browse' : '浏览'}</p>
+    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
+      {lang === 'en' ? 'Collections' : '集合'}
+    </h1>
+    <p class="hero-copy">
+      {lang === 'en'
+        ? 'Six ways into one door. Each collection gathers stories that share a situation, not a moral.'
+        : '一道门里的六条入口。每个集合收拢处境相近的故事，而不是同一种结论。'}
+    </p>
+
+    <div class="grid collection-grid">
+      {collections.map((collection) => {
+        const count = stories.filter((story) => story.collection === collection.key).length;
+        return (
+          <a class="collection-card" href={`${prefix}/collections/${collection.key}/`}>
+            <span>{lang === 'en' ? collection.nameEn : collection.nameZh}</span>
+            <span>{count} {lang === 'en' ? 'stories' : '篇'}</span>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+</Base>

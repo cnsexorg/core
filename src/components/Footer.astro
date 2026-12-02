@@ -1,0 +1,35 @@
+---
+import site from 'virtual:shan-you-mu/site';
+
+interface Props {
+  lang?: 'zh' | 'en';
+}
+
+const { lang = 'zh' } = Astro.props;
+const prefix = lang === 'en' ? '/en' : '';
+const year = new Date().getFullYear();
+const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
+---
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div>{year} · {lang === 'en' ? site.nameEn : site.nameZh}</div>
+      <div>{lang === 'en' ? site.taglineEn : site.taglineZh}</div>
+    </div>
+    <div class="footer-links">
+      {site.kind === 'door' ? (
+        <>
+          <a href={`${prefix || ''}/about/`}>{navLabel('关于', 'About')}</a>
+          <a href={`https://cnsex.org${prefix || '/'}`}>{navLabel('主站', 'Main')}</a>
+        </>
+      ) : (
+        <>
+          <a href={`${prefix || ''}/about/`}>{navLabel('关于', 'About')}</a>
+          <a href={`${prefix || ''}/credits/`}>{navLabel('来源与版权', 'Credits')}</a>
+        </>
+      )}
+      <a href={`https://images.cnsex.org${prefix || '/'}`}>{navLabel('图像库', 'Images')}</a>
+    </div>
+  </div>
+</footer>

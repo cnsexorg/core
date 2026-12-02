@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import { doorKeys, doors, regions } from '../taxonomy';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+---
+
+<Base title={lang === 'en' ? 'Map' : '地图'} lang={lang}>
+  <section class="wrap section" style="padding-top: 4rem; max-width: 58rem;">
+    <p class="eyebrow">{lang === 'en' ? 'Atlas' : '图景'}</p>
+    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
+      {lang === 'en' ? 'A map of the doors' : '四门图景'}
+    </h1>
+    <p class="hero-copy">
+      {lang === 'en'
+        ? 'The archive is not arranged by nation or chronology. This map shows the four doors and the broad regions used to find stories.'
+        : '档案不按国别或年代排列。这张图只显示四道门，以及用来找故事的大区。'}
+    </p>
+
+    <div class="grid door-grid" style="margin-top: 2.5rem;">
+      {doorKeys.map((key) => (
+        <a
+          class="door-card"
+          href={`https://${doors[key].domain}${prefix || '/'}`}
+          style={`--door-accent: ${doors[key].accent};`}
+        >
+          <div>
+            <div class="door-name">{lang === 'en' ? doors[key].nameEn : doors[key].nameZh}</div>
+            <div class="door-meta">{lang === 'en' ? doors[key].taglineEn : doors[key].taglineZh}</div>
+          </div>
+          <div class="door-meta">{doors[key].domain}</div>
+        </a>
+      ))}
+    </div>
+
+    <div class="section-head" style="margin-top: 3.5rem;">
+      <h2>{lang === 'en' ? 'Regions' : '地域'}</h2>
+      <a href={`${prefix}/paths/`}>{lang === 'en' ? 'Paths' : '路径'} →</a>
+    </div>
+    <div class="region-list">
+      {regions.map((region) => (
+        <span class="region-chip">{lang === 'en' ? region.nameEn : region.nameZh}</span>
+      ))}
+    </div>
+  </section>
+</Base>

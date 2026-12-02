@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import site from 'virtual:shan-you-mu/site';
+import { getPublishedStories } from '../content';
+import { regions } from '../taxonomy';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const stories = getPublishedStories(site);
+---
+
+<Base title={lang === 'en' ? 'Regions' : '地域'} lang={lang}>
+  <section class="wrap section" style="padding-top: 4rem;">
+    <p class="eyebrow">{lang === 'en' ? 'Geography' : '地理'}</p>
+    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
+      {lang === 'en' ? 'Regions' : '地域'}
+    </h1>
+    <p class="hero-copy">
+      {lang === 'en'
+        ? 'Seven broad regions, used as a finding aid rather than a border. Each region page gives one factual sentence of orientation.'
+        : '七个大区，只作查找线索，不作边界。每个地域页用一句事实性导语帮助定位。'}
+    </p>
+
+    <div class="region-list">
+      {regions.map((region) => {
+        const count = stories.filter((story) => story.culture === region.key).length;
+        return (
+          <a class="region-chip" href={`${prefix}/regions/${region.key}/`}>
+            {lang === 'en' ? region.nameEn : region.nameZh}
+            <span>{count}</span>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+</Base>

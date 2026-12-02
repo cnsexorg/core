@@ -1,0 +1,98 @@
+---
+import Base from '../layouts/Base.astro';
+import ImageFigure from '../components/ImageFigure.astro';
+import StoryCard from '../components/StoryCard.astro';
+import site from 'virtual:shan-you-mu/site';
+import {
+  getCollectionName,
+  getPublishedStories,
+  getRelatedStories,
+  getStoryBySlug,
+  renderMarkdown,
+  storyTitle,
+} from '../content';
+import { getRegion } from '../taxonomy';
+
+export function getStaticPaths() {
+  if (site.kind !== 'door') return [];
+  return site.kind === 'door'
+    ? getPublishedStories(site).map((story) => ({
+        params: { slug: story.slug },
+        props: { slug: story.slug },
+      }))
+    : [];
+}
+
+const { slug } = Astro.props;
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const story = getStoryBySlug(site, slug);
+if (!story) throw new Error(`未找到故事：${slug}`);
+const body = lang === 'en' ? story.bodyEn : story.bodyZh;
+if (!body.trim()) throw new Error(`故事 ${story.slug} 的 ${lang} 正文为空，但状态为 published`);
+const html = renderMarkdown(body);
+const title = storyTitle(story, lang);
+const collectionName = getCollectionName(story.door, story.collection, lang);
+const region = getRegion(story.culture);
+const regionName = region ? (lang === 'en' ? region.nameEn : region.nameZh) : story.culture;
+const related = getRelatedStories(site, story, 3);
+const meta = [collectionName, story.year_label, story.place, regionName].filter(Boolean).join(' · ');
+---
+
+<Base title={title} description={lang === 'en' ? story.title_en || story.title_zh : story.title_zh} lang={lang}>
+  <article class="wrap story">
+    <header class="story-head">
+      <p class="eyebrow">{story.door.toUpperCase()} / {collectionName}</p>
+      <h1>{title}</h1>
+      <p class="story-dek">{meta}</p>
+    </header>
+
+    {story.image_ids.length > 0 && <ImageFigure id={story.image_ids[0]} lang={lang} />}
+
+    <div class="story-body" set:html={html} />
+
+    {story.image_ids.length > 1 && (
+      <section class="story-gallery">
+        {story.image_ids.slice(1).map((imageId) => <ImageFigure id={imageId} lang={lang} />)}
+      </section>
+    )}
+
+    {story.sensitivity === 'content_note' && (story.content_note_zh || story.content_note_en) && (
+      <aside class="content-note">
+        {lang === 'en' ? story.content_note_en || story.content_note_zh : story.content_note_zh}
+      </aside>
+    )}
+
+    {story.sources.length > 0 && (
+      <details class="sources">
+        <summary>{lang === 'en' ? 'Sources' : '来源'}</summary>
+        <ol>
+          {story.sources.map((source) => (
+            <li>
+              {source.url ? <a href={source.url}>{source.citation}</a> : source.citation}
+              {source.note ? ` — ${source.note}` : ''}
+            </li>
+          ))}
+        </ol>
+      </details>
+    )}
+
+    {story.motifs.length > 0 && (
+      <div class="tags" aria-label={lang === 'en' ? 'Motifs' : '意象'}>
+        {story.motifs.map((motif) => <span class="tag">{motif}</span>)}
+      </div>
+    )}
+
+    {related.length > 0 && (
+      <section class="section" style="padding-bottom: 0;">
+        <div class="section-head">
+          <h2>{lang === 'en' ? 'Nearby' : '相邻的故事'}</h2>
+          <a href={`${prefix}/stories/`}>{lang === 'en' ? 'All stories' : '全部故事'} →</a>
+        </div>
+        <div class="grid card-grid">
+          {related.map((item) => <StoryCard story={item} lang={lang} />)}
+        </div>
+      </section>
+    )}
+  </article>
+</Base>

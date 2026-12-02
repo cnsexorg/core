@@ -1,0 +1,75 @@
+---
+import Base from '../layouts/Base.astro';
+import site from 'virtual:shan-you-mu/site';
+import { getPublishedStories, readImages } from '../content';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const stories = getPublishedStories(site);
+const images = readImages().filter((image) => image.status === 'published' || image.status === 'cleared');
+const sourceRows = stories.flatMap((story) =>
+  story.sources.map((source) => ({ citation: source.citation, url: source.url, story: story.slug })),
+);
+const seen = new Set<string>();
+const uniqueSources = sourceRows.filter((row) => {
+  const key = `${row.citation}|${row.url ?? ''}`;
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
+});
+---
+
+<Base title={lang === 'en' ? 'Sources and credits' : '来源与版权'} lang={lang}>
+  <section class="wrap section" style="padding-top: 4rem; max-width: 62rem;">
+    <p class="eyebrow">{lang === 'en' ? 'Credits' : '版权'}</p>
+    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
+      {lang === 'en' ? 'Sources and credits' : '来源与版权'}
+    </h1>
+
+    <div class="story-body">
+      <p>
+        {lang === 'en'
+          ? 'Texts are written for this site. Pre-modern sources are cited in the edition used; translations are ours unless stated otherwise. Images are used only when the rights status is recorded.'
+          : '站内正文为本站撰写。古籍与旧文本按所用版本标注；除特别说明外，译文为本站自译。图片仅在权利状态有记录时使用。'}
+      </p>
+    </div>
+
+    <div class="section-head" style="margin-top: 3rem;">
+      <h2>{lang === 'en' ? 'Image credits' : '图片版权'}</h2>
+      <span>{images.length}</span>
+    </div>
+    {images.length > 0 ? (
+      <ul class="search-results">
+        {images.map((image) => (
+          <li>
+            <a href={image.source_url}>{image.title}</a>
+            <span> — {image.credit} · {image.license}</span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="empty">{lang === 'en' ? 'No published images yet.' : '还没有正式图片。'}</p>
+    )}
+
+    <div class="section-head" style="margin-top: 3rem;">
+      <h2>{lang === 'en' ? 'Text sources' : '文本来源'}</h2>
+      <span>{uniqueSources.length}</span>
+    </div>
+    {uniqueSources.length > 0 ? (
+      <ul class="search-results">
+        {uniqueSources.map((source) => (
+          <li>
+            {source.url ? <a href={source.url}>{source.citation}</a> : source.citation}
+            <span> — {source.story}</span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="empty">{lang === 'en' ? 'No published story sources yet.' : '还没有正式故事的来源记录。'}</p>
+    )}
+
+    <p style="margin-top: 2.5rem; font-family: var(--sans); font-size: 0.78rem;">
+      <a href={`${prefix}/about/`}>← {lang === 'en' ? 'About' : '关于'}</a>
+    </p>
+  </section>
+</Base>

@@ -1,0 +1,124 @@
+import { z } from 'zod';
+
+export const doorKeys = ['love', 'vows', 'parting', 'memory'] as const;
+export const cultureKeys = [
+  'china',
+  'europe',
+  'middle-east-persia',
+  'south-asia',
+  'east-asia',
+  'africa',
+  'americas',
+] as const;
+export const eraKeys = ['ancient', 'medieval', 'early-modern', 'modern', 'contemporary'] as const;
+export const bondKeys = ['romantic', 'family', 'friendship', 'devotion', 'homeland', 'self'] as const;
+export const formKeys = ['myth', 'epic', 'folktale', 'drama', 'poetry', 'novel', 'letter', 'history'] as const;
+export const sourceTypeKeys = ['history', 'literature', 'myth', 'oral', 'memoir'] as const;
+export const statusKeys = [
+  'idea',
+  'sourced',
+  'drafted',
+  'fact_checked',
+  'translated',
+  'image_ready',
+  'qa_passed',
+  'published',
+] as const;
+export const sensitivityKeys = ['none', 'mention', 'content_note'] as const;
+
+export const sourceSchema = z.object({
+  type: z.enum(sourceTypeKeys),
+  primary: z.boolean().default(false),
+  citation: z.string().min(1),
+  url: z.string().url().optional().or(z.literal('')),
+  note: z.string().optional().default(''),
+});
+
+export const storyMetaSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9-]+$/, 'id 只能使用小写字母、数字和连字符'),
+    title_zh: z.string().min(1),
+    title_en: z.string().default(''),
+    door: z.enum(doorKeys),
+    collection: z.string().min(1),
+    collection_order: z.number().int().min(1).max(10).default(1),
+    culture: z.enum(cultureKeys),
+    place: z.string().default(''),
+    era: z.enum(eraKeys),
+    year_label: z.string().default(''),
+    bond: z.enum(bondKeys),
+    form: z.enum(formKeys),
+    motifs: z.array(z.string()).min(1).max(6).default([]),
+    source_type: z.enum(sourceTypeKeys),
+    sources: z.array(sourceSchema).default([]),
+    image_ids: z.array(z.string()).default([]),
+    image_plan: z.array(z.string()).optional(),
+    sensitivity: z.enum(sensitivityKeys).default('none'),
+    content_note_zh: z.string().default(''),
+    content_note_en: z.string().default(''),
+    status: z.enum(statusKeys).default('idea'),
+    score: z.number().min(0).max(100).default(0),
+    published_at: z.string().nullable().default(null),
+  })
+  .superRefine((value, ctx) => {
+    if (value.status !== 'idea' && value.sources.length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['sources'],
+        message: 'status 进入 sourced 后至少需要 3 条来源',
+      });
+    }
+
+    if (value.status === 'published' && !value.published_at) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['published_at'],
+        message: 'published 状态必须有 published_at',
+      });
+    }
+
+    if (
+      value.sensitivity === 'content_note' &&
+      !value.content_note_zh.trim() &&
+      !value.content_note_en.trim()
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['content_note_zh'],
+        message: 'content_note 状态至少需要一条中文或英文内容提示',
+      });
+    }
+  });
+
+export const imageSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  creator: z.string().default(''),
+  date: z.string().default(''),
+  culture: z.enum(cultureKeys),
+  medium: z.string().default(''),
+  source_url: z.string().url(),
+  license: z.string().min(1),
+  credit: z.string().min(1),
+  alt_zh: z.string().min(1),
+  alt_en: z.string().min(1),
+  focal_point: z.string().default('50% 50%'),
+  dominant_color: z.string().default('#d9d0c1'),
+  files: z.record(z.string(), z.string()).default({}),
+  story_refs: z.array(z.string()).default([]),
+  status: z.enum(['draft', 'cleared', 'published', 'retired']).default('draft'),
+});
+
+export type StoryMeta = z.infer<typeof storyMetaSchema>;
+export type ImageMeta = z.infer<typeof imageSchema>;
+
+export function validateStoryMeta(input: unknown, sourcePath = 'meta.json'): StoryMeta {
+  const result = storyMetaSchema.safeParse(input);
+  if (!result.success) {
+    const detail = result.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`${sourcePath} 不符合 schema：${detail}`);
+  }
+  return result.data;
+}

@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+---
+
+<Base title={lang === 'en' ? 'Page not found' : '页面未找到'} lang={lang}>
+  <section class="wrap section" style="padding-top: 6rem; max-width: 40rem;">
+    <p class="eyebrow">404</p>
+    <h1 style="font-size: clamp(3rem, 8vw, 6rem); margin: 0; font-weight: 500; letter-spacing: -0.06em;">404</h1>
+    <p class="hero-copy">
+      {lang === 'en' ? 'This page is not on the shelf.' : '这一页不在书架上。'}
+    </p>
+    <p style="margin-top: 2rem; font-family: var(--sans); font-size: 0.82rem;">
+      <a href={`${prefix || '/'}`}>{lang === 'en' ? 'Go home' : '回到首页'} →</a>
+    </p>
+  </section>
+</Base>

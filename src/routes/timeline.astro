@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import StoryCard from '../components/StoryCard.astro';
+import site from 'virtual:shan-you-mu/site';
+import { getPublishedStories } from '../content';
+import { eras } from '../taxonomy';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const stories = getPublishedStories(site);
+const groups = eras.map((era) => ({
+  ...era,
+  stories: stories.filter((story) => story.era === era.key),
+}));
+---
+
+<Base title={lang === 'en' ? 'Timeline' : '时间轴'} lang={lang}>
+  <section class="wrap section" style="padding-top: 4rem;">
+    <p class="eyebrow">{lang === 'en' ? 'Chronology' : '年代'}</p>
+    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
+      {lang === 'en' ? 'Timeline' : '时间轴'}
+    </h1>
+    <p class="hero-copy">
+      {lang === 'en'
+        ? 'A rough chronological shelf, not a claim that every tradition keeps time in the same way.'
+        : '一个粗略的年代书架，并不主张所有传统都以同一种方式记时。'}
+    </p>
+
+    {groups.map((group) => (
+      <section class="timeline-era">
+        <div>
+          <h2>{lang === 'en' ? group.nameEn : group.nameZh}</h2>
+          <div class="count">{group.stories.length} {lang === 'en' ? 'stories' : '篇'}</div>
+        </div>
+        {group.stories.length > 0 ? (
+          <div class="grid card-grid" style="margin-top: 0;">
+            {group.stories.map((story) => <StoryCard story={story} lang={lang} />)}
+          </div>
+        ) : (
+          <p class="empty" style="margin-top: 0;">{lang === 'en' ? 'Empty shelf.' : '这一格还空着。'}</p>
+        )}
+      </section>
+    ))}
+  </section>
+</Base>

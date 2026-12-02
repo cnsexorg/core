@@ -1,0 +1,181 @@
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { marked } from 'marked';
+import { imageSchema, validateStoryMeta, type ImageMeta, type StoryMeta } from './schema';
+import { doors, getCollection } from './taxonomy';
+import type { SiteConfig } from './site';
+import type { DoorKey, Language } from './types';
+
+export type Story = StoryMeta & {
+  slug: string;
+  bodyZh: string;
+  bodyEn: string;
+};
+
+const requireFromSite = createRequire(path.join(process.cwd(), 'package.json'));
+
+function packageRoot(packageName: string): string {
+  return path.dirname(requireFromSite.resolve(`${packageName}/package.json`));
+}
+
+function readFileIfExists(filePath: string): string {
+  return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : '';
+}
+
+function readJson(filePath: string): unknown {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    throw new Error(`无法读取 JSON：${filePath}\n${(error as Error).message}`);
+  }
+}
+
+let storyCache: Story[] | undefined;
+let imageCache: ImageMeta[] | undefined;
+
+export function readAllStories(): Story[] {
+  if (storyCache) return storyCache;
+
+  const storiesRoot = path.join(packageRoot('@shan-you-mu/content'), 'stories');
+  if (!fs.existsSync(storiesRoot)) {
+    storyCache = [];
+    return storyCache;
+  }
+
+  const stories: Story[] = [];
+  for (const doorDir of fs.readdirSync(storiesRoot, { withFileTypes: true })) {
+    if (!doorDir.isDirectory()) continue;
+    const doorPath = path.join(storiesRoot, doorDir.name);
+    for (const slugDir of fs.readdirSync(doorPath, { withFileTypes: true })) {
+      if (!slugDir.isDirectory()) continue;
+      const storyDir = path.join(doorPath, slugDir.name);
+      const metaPath = path.join(storyDir, 'meta.json');
+      if (!fs.existsSync(metaPath)) continue;
+
+      const meta = validateStoryMeta(readJson(metaPath), metaPath);
+      stories.push({
+        ...meta,
+        slug: slugDir.name,
+        bodyZh: readFileIfExists(path.join(storyDir, 'zh.md')),
+        bodyEn: readFileIfExists(path.join(storyDir, 'en.md')),
+      });
+    }
+  }
+
+  storyCache = stories.sort((a, b) => {
+    const aDate = a.published_at ?? '';
+    const bDate = b.published_at ?? '';
+    return bDate.localeCompare(aDate) || a.collection_order - b.collection_order;
+  });
+  return storyCache;
+}
+
+export function getPublishedStories(site: SiteConfig | null = null): Story[] {
+  return readAllStories().filter((story) => {
+    if (story.status !== 'published') return false;
+    if (site?.kind === 'door' && site.door) return story.door === site.door;
+    return true;
+  });
+}
+
+export function getStoryBySlug(site: SiteConfig, slug: string): Story | undefined {
+  return getPublishedStories(site).find((story) => story.slug === slug);
+}
+
+export function getStoriesForCollection(site: SiteConfig, collectionKey: string): Story[] {
+  return getPublishedStories(site).filter((story) => story.collection === collectionKey);
+}
+
+export function getStoriesForCulture(site: SiteConfig, culture: string): Story[] {
+  return getPublishedStories(site).filter((story) => story.culture === culture);
+}
+
+export function getLatestStories(site: SiteConfig, limit = 6): Story[] {
+  return getPublishedStories(site).slice(0, limit);
+}
+
+export function getRelatedStories(site: SiteConfig, story: Story, limit = 3): Story[] {
+  const sameCollection = getPublishedStories(site).filter(
+    (candidate) => candidate.id !== story.id && candidate.collection === story.collection,
+  );
+  const sameDoor = getPublishedStories(site).filter(
+    (candidate) =>
+      candidate.id !== story.id &&
+      candidate.door === story.door &&
+      candidate.collection !== story.collection,
+  );
+  return [...sameCollection, ...sameDoor].slice(0, limit);
+}
+
+export function renderMarkdown(markdown: string): string {
+  const withoutTitle = markdown.replace(/^\s*#\s+.+(?:\r?\n)+/, '');
+  return String(marked.parse(withoutTitle, { async: false }));
+}
+
+export function storyTitle(story: Story, lang: Language): string {
+  return lang === 'en' ? story.title_en || story.title_zh : story.title_zh;
+}
+
+export function storyPlace(story: Story, lang: Language): string {
+  if (!story.place) return '';
+  return story.place;
+}
+
+export function storyYear(story: Story): string {
+  return story.year_label;
+}
+
+export function doorDomain(door: DoorKey): string {
+  return doors[door].domain;
+}
+
+export function storyUrl(story: Story, lang: Language): string {
+  const prefix = lang === 'en' ? '/en' : '';
+  return `https://${doorDomain(story.door)}${prefix}/stories/${story.slug}/`;
+}
+
+export function collectionUrl(door: DoorKey, collection: string, lang: Language): string {
+  const prefix = lang === 'en' ? '/en' : '';
+  return `https://${doors[door].domain}${prefix}/collections/${collection}/`;
+}
+
+export function regionUrl(door: DoorKey, region: string, lang: Language): string {
+  const prefix = lang === 'en' ? '/en' : '';
+  return `https://${doors[door].domain}${prefix}/regions/${region}/`;
+}
+
+export function getCollectionName(door: DoorKey, key: string, lang: Language): string {
+  const collection = getCollection(door, key);
+  if (!collection) return key;
+  return lang === 'en' ? collection.nameEn : collection.nameZh;
+}
+
+export function readImages(): ImageMeta[] {
+  if (imageCache) return imageCache;
+  const imagesPath = path.join(packageRoot('@shan-you-mu/images'), 'data', 'images.jsonl');
+  if (!fs.existsSync(imagesPath)) {
+    imageCache = [];
+    return imageCache;
+  }
+
+  const records = fs
+    .readFileSync(imagesPath, 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line, index) => {
+      const result = imageSchema.safeParse(JSON.parse(line));
+      if (!result.success) {
+        throw new Error(`images.jsonl 第 ${index + 1} 行不符合 schema：${result.error.message}`);
+      }
+      return result.data;
+    });
+
+  imageCache = records;
+  return imageCache;
+}
+
+export function getImageById(id: string): ImageMeta | undefined {
+  return readImages().find((image) => image.id === id);
+}
