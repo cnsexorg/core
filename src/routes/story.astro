@@ -46,9 +46,16 @@ const eraLabel = {
   contemporary: 'Contemporary',
 }[story.era] || '';
 const yearEn = /^[\x00-\x7F]+$/.test(story.year_label) ? story.year_label : '';
+const natureLabel = {
+  history: { zh: '史实', en: 'History' },
+  literature: { zh: '文学', en: 'Literature' },
+  myth: { zh: '神话', en: 'Myth' },
+  oral: { zh: '口传', en: 'Oral tradition' },
+  memoir: { zh: '自述', en: 'Memoir' },
+}[story.source_type];
 const meta = lang === 'en'
-  ? [collectionName, yearEn || eraLabel, regionName].filter(Boolean).join(' · ')
-  : [collectionName, story.year_label, story.place, regionName].filter(Boolean).join(' · ');
+  ? [natureLabel?.en, collectionName, yearEn || eraLabel, regionName].filter(Boolean).join(' · ')
+  : [natureLabel?.zh, collectionName, story.year_label, story.place, regionName].filter(Boolean).join(' · ');
 const description = storyDescription(story, lang);
 const hero = story.image_ids.length > 0 ? getImageById(story.image_ids[0]) : undefined;
 const ogImage = hero?.files.og ? `https://images.cnsex.org/${hero.files.og}` : undefined;
@@ -86,12 +93,11 @@ const jsonLd = JSON.stringify({
     </header>
 
     {story.image_ids.length > 0 && <ImageFigure id={story.image_ids[0]} lang={lang} />}
-    {story.image_ids.length > 0 && story.sources.length < 5 && (
-      <p class="image-note">
-        {lang === 'en'
-          ? 'The image is a collection object from the site archive, used for period atmosphere; it does not necessarily depict the story.'
-          : '配图为本站图片库藏品，用于呈现时代氛围，不必然对应故事情节。'}
-      </p>
+
+    {story.sensitivity !== 'none' && (story.content_note_zh || story.content_note_en) && (
+      <aside class="content-note">
+        {lang === 'en' ? story.content_note_en || story.content_note_zh : story.content_note_zh}
+      </aside>
     )}
 
     <div class="story-body" set:html={html} />
@@ -100,12 +106,6 @@ const jsonLd = JSON.stringify({
       <section class="story-gallery">
         {story.image_ids.slice(1).map((imageId) => <ImageFigure id={imageId} lang={lang} />)}
       </section>
-    )}
-
-    {story.sensitivity !== 'none' && (story.content_note_zh || story.content_note_en) && (
-      <aside class="content-note">
-        {lang === 'en' ? story.content_note_en || story.content_note_zh : story.content_note_zh}
-      </aside>
     )}
 
     {story.sources.length > 0 && (
