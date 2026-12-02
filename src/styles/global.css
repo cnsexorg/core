@@ -366,6 +366,10 @@ figure img {
   width: 100%;
 }
 
+.image-link {
+  display: block;
+}
+
 figure img {
   background: var(--paper-soft);
 }

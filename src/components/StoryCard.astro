@@ -1,7 +1,7 @@
 ---
 import type { Story } from '../content';
 import { getCollectionName, storyTitle } from '../content';
-import { doors } from '../taxonomy';
+import { doors, getRegion } from '../taxonomy';
 
 interface Props {
   story: Story;
@@ -12,7 +12,19 @@ const { story, lang = 'zh' } = Astro.props;
 const prefix = lang === 'en' ? '/en' : '';
 const href = `https://${doors[story.door].domain}${prefix}/stories/${story.slug}/`;
 const collection = getCollectionName(story.door, story.collection, lang);
-const meta = [collection, story.year_label, story.place].filter(Boolean).join(' · ');
+const region = getRegion(story.culture);
+const regionName = region ? (lang === 'en' ? region.nameEn : region.nameZh) : story.culture;
+const eraLabel = {
+  ancient: 'Ancient',
+  medieval: 'Medieval',
+  'early-modern': 'Early Modern',
+  modern: 'Modern',
+  contemporary: 'Contemporary',
+}[story.era] || '';
+const yearEn = /^[\x00-\x7F]+$/.test(story.year_label) ? story.year_label : '';
+const meta = lang === 'en'
+  ? [collection, yearEn || eraLabel, regionName].filter(Boolean).join(' · ')
+  : [collection, story.year_label, story.place].filter(Boolean).join(' · ');
 ---
 
 <a class="story-card" href={href}>

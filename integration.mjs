@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const VIRTUAL_ID = 'virtual:shan-you-mu/site';
@@ -9,20 +6,6 @@ const RESOLVED_ID = `\0${VIRTUAL_ID}`;
 function routeFile(name) {
   const file = name.endsWith('.ts') ? name : `${name}.astro`;
   return fileURLToPath(new URL(`./src/routes/${file}`, import.meta.url));
-}
-
-function copyImages(siteRoot, publicDir) {
-  try {
-    const requireFromSite = createRequire(path.join(siteRoot, 'package.json'));
-    const imagesRoot = path.dirname(requireFromSite.resolve('@shan-you-mu/images/package.json'));
-    const source = path.join(imagesRoot, 'assets');
-    if (!fs.existsSync(source)) return;
-    const target = path.join(publicDir, 'images');
-    fs.mkdirSync(target, { recursive: true });
-    fs.cpSync(source, target, { recursive: true, force: true });
-  } catch (error) {
-    console.warn(`[shan-you-mu] images copy skipped: ${error.message}`);
-  }
 }
 
 function siteConfigPlugin(site) {
@@ -48,9 +31,8 @@ export default function shanYouMu(options) {
   return {
     name: 'shan-you-mu',
     hooks: {
-      'astro:config:setup': ({ injectRoute, updateConfig, config }) => {
+      'astro:config:setup': ({ injectRoute, updateConfig }) => {
         updateConfig({ vite: { plugins: [siteConfigPlugin(site)] } });
-        copyImages(fileURLToPath(config.root), fileURLToPath(config.publicDir));
 
         const add = (pattern, route) =>
           injectRoute({ pattern, entrypoint: routeFile(route), prerender: true });

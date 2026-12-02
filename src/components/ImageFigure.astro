@@ -20,23 +20,25 @@ const credit = image?.credit || '';
 
 {image && src && (
   <figure>
+    <a class="image-link" href={`https://images.cnsex.org${lang === 'en' ? '/en' : ''}/image/${id}/`} target="_blank" rel="noopener">
     <picture>
       {avifSet.length > 0 && (
         <source
           type="image/avif"
-          srcset={avifSet.map((item, index) => `/images/${item} ${index === 0 ? 480 : 960}w`).join(', ')}
+          srcset={avifSet.map((item, index) => `https://images.cnsex.org/${item} ${index === 0 ? 480 : 960}w`).join(', ')}
           sizes="(max-width: 720px) 92vw, 68ch"
         />
       )}
       {webpSet.length > 0 && (
         <source
           type="image/webp"
-          srcset={webpSet.map((item, index) => `/images/${item} ${index === 0 ? 480 : 960}w`).join(', ')}
+          srcset={webpSet.map((item, index) => `https://images.cnsex.org/${item} ${index === 0 ? 480 : 960}w`).join(', ')}
           sizes="(max-width: 720px) 92vw, 68ch"
         />
       )}
-      <img src={`/images/${src}`} alt={alt} loading="lazy" />
+      <img src={`https://images.cnsex.org/${src}`} alt={alt} loading="lazy" />
     </picture>
+    </a>
     {(label || credit) && (
       <figcaption>
         {label}

@@ -38,10 +38,20 @@ const collectionName = getCollectionName(story.door, story.collection, lang);
 const region = getRegion(story.culture);
 const regionName = region ? (lang === 'en' ? region.nameEn : region.nameZh) : story.culture;
 const related = getRelatedStories(site, story, 3);
-const meta = [collectionName, story.year_label, story.place, regionName].filter(Boolean).join(' · ');
+const eraLabel = {
+  ancient: 'Ancient',
+  medieval: 'Medieval',
+  'early-modern': 'Early Modern',
+  modern: 'Modern',
+  contemporary: 'Contemporary',
+}[story.era] || '';
+const yearEn = /^[\x00-\x7F]+$/.test(story.year_label) ? story.year_label : '';
+const meta = lang === 'en'
+  ? [collectionName, yearEn || eraLabel, regionName].filter(Boolean).join(' · ')
+  : [collectionName, story.year_label, story.place, regionName].filter(Boolean).join(' · ');
 const description = storyDescription(story, lang);
 const hero = story.image_ids.length > 0 ? getImageById(story.image_ids[0]) : undefined;
-const ogImage = hero?.files.og ? `/images/${hero.files.og}` : undefined;
+const ogImage = hero?.files.og ? `https://images.cnsex.org/${hero.files.og}` : undefined;
 const ogAlt = hero ? (lang === 'en' ? hero.alt_en : hero.alt_zh) : '';
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? `https://${site.domain}`).href;
 const jsonLd = JSON.stringify({
