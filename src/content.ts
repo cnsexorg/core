@@ -15,8 +15,14 @@ export type Story = StoryMeta & {
 
 const requireFromSite = createRequire(path.join(process.cwd(), 'package.json'));
 
-function packageRoot(packageName: string): string {
-  return path.dirname(requireFromSite.resolve(`${packageName}/package.json`));
+function packageRoot(packageName: string, sibling: string): string {
+  try {
+    return path.dirname(requireFromSite.resolve(`${packageName}/package.json`));
+  } catch {
+    const fallback = path.resolve(process.cwd(), '..', sibling);
+    if (fs.existsSync(path.join(fallback, 'package.json'))) return fallback;
+    throw new Error(`无法定位 ${packageName}：既不在 node_modules，也不在 ${fallback}`);
+  }
 }
 
 function readFileIfExists(filePath: string): string {
@@ -37,7 +43,7 @@ let imageCache: ImageMeta[] | undefined;
 export function readAllStories(): Story[] {
   if (storyCache) return storyCache;
 
-  const storiesRoot = path.join(packageRoot('@shan-you-mu/content'), 'stories');
+  const storiesRoot = path.join(packageRoot('@shan-you-mu/content', 'poignant-love-stories'), 'stories');
   if (!fs.existsSync(storiesRoot)) {
     storyCache = [];
     return storyCache;
@@ -169,7 +175,7 @@ export function getCollectionName(door: DoorKey, key: string, lang: Language): s
 
 export function readImages(): ImageMeta[] {
   if (imageCache) return imageCache;
-  const imagesPath = path.join(packageRoot('@shan-you-mu/images'), 'data', 'images.jsonl');
+  const imagesPath = path.join(packageRoot('@shan-you-mu/images', 'images'), 'data', 'images.jsonl');
   if (!fs.existsSync(imagesPath)) {
     imageCache = [];
     return imageCache;
