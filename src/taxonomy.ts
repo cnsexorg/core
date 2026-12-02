@@ -153,6 +153,58 @@ export const eras = [
   { key: 'contemporary', nameZh: '当代', nameEn: 'Contemporary' },
 ] as const;
 
+export const motifLabels: Record<string, { zh: string; en: string }> = {
+  'milky-way': { zh: '银河', en: 'Milky Way' },
+  weaving: { zh: '织作', en: 'Weaving' },
+  cowherd: { zh: '牧牛', en: 'Cowherd' },
+  'magpie-bridge': { zh: '鹊桥', en: 'Magpie Bridge' },
+  'annual-meeting': { zh: '一年一会', en: 'Annual Meeting' },
+  school: { zh: '学堂', en: 'School' },
+  madness: { zh: '疯狂', en: 'Madness' },
+  desert: { zh: '荒野', en: 'Desert' },
+  'forbidden-love': { zh: '禁忌之爱', en: 'Forbidden Love' },
+  verses: { zh: '诗行', en: 'Verses' },
+  grave: { zh: '坟墓', en: 'Grave' },
+  walls: { zh: '城墙', en: 'Walls' },
+  helmet: { zh: '头盔', en: 'Helmet' },
+  child: { zh: '孩子', en: 'Child' },
+  war: { zh: '战争', en: 'War' },
+  farewell: { zh: '告别', en: 'Farewell' },
+  enslavement: { zh: '被掳为奴', en: 'Enslavement' },
+  underworld: { zh: '冥界', en: 'Underworld' },
+  music: { zh: '音乐', en: 'Music' },
+  'looking-back': { zh: '回头', en: 'Looking Back' },
+  snake: { zh: '蛇', en: 'Snake' },
+  'second-death': { zh: '第二次死亡', en: 'Second Death' },
+  memory: { zh: '记忆', en: 'Memory' },
+  cave: { zh: '山洞', en: 'Cave' },
+  marriage: { zh: '婚姻', en: 'Marriage' },
+  departure: { zh: '离去', en: 'Departure' },
+  pyre: { zh: '火葬堆', en: 'Pyre' },
+  curse: { zh: '诅咒', en: 'Curse' },
+  empire: { zh: '帝国', en: 'Empire' },
+  bow: { zh: '弓', en: 'Bow' },
+  'fire-ordeal': { zh: '火的考验', en: 'Trial by Fire' },
+  exile: { zh: '流放', en: 'Exile' },
+  abduction: { zh: '劫走', en: 'Abduction' },
+  vow: { zh: '誓言', en: 'Vow' },
+  return: { zh: '归返', en: 'Return' },
+  wall: { zh: '墙', en: 'Wall' },
+  veil: { zh: '面纱', en: 'Veil' },
+  lioness: { zh: '母狮', en: 'Lioness' },
+  mulberry: { zh: '桑树', en: 'Mulberry' },
+  sword: { zh: '剑', en: 'Sword' },
+  night: { zh: '夜', en: 'Night' },
+  'golden-fleece': { zh: '金羊毛', en: 'Golden Fleece' },
+  children: { zh: '孩子', en: 'Children' },
+  fire: { zh: '火', en: 'Fire' },
+};
+
+export function getMotifLabel(key: string, lang: 'zh' | 'en'): string {
+  const label = motifLabels[key];
+  return label ? label[lang] : key;
+}
+
 export function getCollection(door: DoorKey, key: string): Collection | undefined {
   return collectionsByDoor[door].find((collection) => collection.key === key);
 }

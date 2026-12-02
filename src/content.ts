@@ -117,6 +117,22 @@ export function storyTitle(story: Story, lang: Language): string {
   return lang === 'en' ? story.title_en || story.title_zh : story.title_zh;
 }
 
+export function storyDescription(story: Story, lang: Language, max = 160): string {
+  const body = lang === 'en' ? story.bodyEn : story.bodyZh;
+  const paragraph =
+    body
+      .split(/\n\s*\n/)
+      .map((block) => block.trim())
+      .find((block) => block && !block.startsWith('#') && !block.startsWith('!') && !block.startsWith('>')) ?? '';
+  const plain = paragraph
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`>#]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
+}
+
 export function storyPlace(story: Story, lang: Language): string {
   if (!story.place) return '';
   return story.place;

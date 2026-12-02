@@ -93,6 +93,7 @@ export const storyMetaSchema = z
 export const imageSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
+  title_zh: z.string().default(''),
   creator: z.string().default(''),
   date: z.string().default(''),
   culture: z.enum(cultureKeys),

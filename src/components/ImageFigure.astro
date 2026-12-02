@@ -14,7 +14,7 @@ const src = file('960-webp') || file('960-avif') || file('480-webp') || file('48
 const avifSet = [file('480-avif'), file('960-avif')].filter(Boolean);
 const webpSet = [file('480-webp'), file('960-webp')].filter(Boolean);
 const alt = image ? (lang === 'en' ? image.alt_en : image.alt_zh) : '';
-const label = caption || image?.title || '';
+const label = caption || (lang === 'zh' && image?.title_zh ? image.title_zh : image?.title) || '';
 const credit = image?.credit || '';
 ---
 

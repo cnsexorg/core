@@ -42,7 +42,7 @@ const uniqueSources = sourceRows.filter((row) => {
       <ul class="search-results">
         {images.map((image) => (
           <li>
-            <a href={image.source_url}>{image.title}</a>
+            <a href={image.source_url}>{lang === 'zh' && image.title_zh ? image.title_zh : image.title}</a>
             <span> — {image.credit} · {image.license}</span>
           </li>
         ))}

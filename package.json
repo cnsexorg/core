@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./integration": "./integration.mjs",
-    "./schema": "./src/schema.ts"
+    "./schema": "./src/schema.ts",
+    "./styles/global.css": "./src/styles/global.css"
   },
   "dependencies": {
     "marked": "^16.4.1",

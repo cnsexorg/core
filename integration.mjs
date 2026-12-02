@@ -7,7 +7,8 @@ const VIRTUAL_ID = 'virtual:shan-you-mu/site';
 const RESOLVED_ID = `\0${VIRTUAL_ID}`;
 
 function routeFile(name) {
-  return fileURLToPath(new URL(`./src/routes/${name}.astro`, import.meta.url));
+  const file = name.endsWith('.ts') ? name : `${name}.astro`;
+  return fileURLToPath(new URL(`./src/routes/${file}`, import.meta.url));
 }
 
 function copyImages(siteRoot, publicDir) {
@@ -69,6 +70,8 @@ export default function shanYouMu(options) {
           add('/en/about', 'about');
           add('/credits', 'credits');
           add('/en/credits', 'credits');
+          add('/sitemap.xml', 'sitemap.xml.ts');
+          add('/robots.txt', 'robots.txt.ts');
           add('/404', '404');
           add('/en/404', '404');
         }
@@ -92,6 +95,8 @@ export default function shanYouMu(options) {
           add('/en/about', 'about');
           add('/search', 'search');
           add('/en/search', 'search');
+          add('/sitemap.xml', 'sitemap.xml.ts');
+          add('/robots.txt', 'robots.txt.ts');
           add('/404', '404');
           add('/en/404', '404');
         }

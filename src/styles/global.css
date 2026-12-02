@@ -352,7 +352,10 @@ figure {
 }
 
 .story > figure img {
-  height: min(68vh, 760px);
+  width: auto;
+  max-width: 100%;
+  max-height: min(68vh, 760px);
+  margin: 0 auto;
   object-fit: contain;
   background: var(--paper-soft);
 }

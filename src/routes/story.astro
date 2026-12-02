@@ -5,13 +5,15 @@ import StoryCard from '../components/StoryCard.astro';
 import site from 'virtual:shan-you-mu/site';
 import {
   getCollectionName,
+  getImageById,
   getPublishedStories,
   getRelatedStories,
   getStoryBySlug,
   renderMarkdown,
+  storyDescription,
   storyTitle,
 } from '../content';
-import { getRegion } from '../taxonomy';
+import { getMotifLabel, getRegion } from '../taxonomy';
 
 export function getStaticPaths() {
   if (site.kind !== 'door') return [];
@@ -37,9 +39,35 @@ const region = getRegion(story.culture);
 const regionName = region ? (lang === 'en' ? region.nameEn : region.nameZh) : story.culture;
 const related = getRelatedStories(site, story, 3);
 const meta = [collectionName, story.year_label, story.place, regionName].filter(Boolean).join(' · ');
+const description = storyDescription(story, lang);
+const hero = story.image_ids.length > 0 ? getImageById(story.image_ids[0]) : undefined;
+const ogImage = hero?.files.og ? `/images/${hero.files.og}` : undefined;
+const ogAlt = hero ? (lang === 'en' ? hero.alt_en : hero.alt_zh) : '';
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? `https://${site.domain}`).href;
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: title,
+  description,
+  inLanguage: lang === 'en' ? 'en' : 'zh-CN',
+  datePublished: story.published_at ?? undefined,
+  image: ogImage ? new URL(ogImage, `https://${site.domain}`).href : undefined,
+  mainEntityOfPage: canonicalUrl,
+  author: { '@type': 'Organization', name: lang === 'en' ? 'Shan You Mu' : '山有木' },
+  publisher: { '@type': 'Organization', name: lang === 'en' ? 'Shan You Mu' : '山有木' },
+}).replace(/</g, '\\u003c');
 ---
 
-<Base title={title} description={lang === 'en' ? story.title_en || story.title_zh : story.title_zh} lang={lang}>
+<Base
+  title={title}
+  description={description}
+  lang={lang}
+  image={ogImage}
+  imageAlt={ogAlt}
+  type="article"
+  publishedTime={story.published_at ?? ''}
+  jsonLd={jsonLd}
+>
   <article class="wrap story">
     <header class="story-head">
       <p class="eyebrow">{story.door.toUpperCase()} / {collectionName}</p>
@@ -57,7 +85,7 @@ const meta = [collectionName, story.year_label, story.place, regionName].filter(
       </section>
     )}
 
-    {story.sensitivity === 'content_note' && (story.content_note_zh || story.content_note_en) && (
+    {story.sensitivity !== 'none' && (story.content_note_zh || story.content_note_en) && (
       <aside class="content-note">
         {lang === 'en' ? story.content_note_en || story.content_note_zh : story.content_note_zh}
       </aside>
@@ -79,7 +107,7 @@ const meta = [collectionName, story.year_label, story.place, regionName].filter(
 
     {story.motifs.length > 0 && (
       <div class="tags" aria-label={lang === 'en' ? 'Motifs' : '意象'}>
-        {story.motifs.map((motif) => <span class="tag">{motif}</span>)}
+        {story.motifs.map((motif) => <span class="tag">{getMotifLabel(motif, lang)}</span>)}
       </div>
     )}
 
