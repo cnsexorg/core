@@ -76,6 +76,13 @@ const jsonLd = JSON.stringify({
     </header>
 
     {story.image_ids.length > 0 && <ImageFigure id={story.image_ids[0]} lang={lang} />}
+    {story.image_ids.length > 0 && story.sources.length < 5 && (
+      <p class="image-note">
+        {lang === 'en'
+          ? 'The image is a collection object from the site archive, used for period atmosphere; it does not necessarily depict the story.'
+          : '配图为本站图片库藏品，用于呈现时代氛围，不必然对应故事情节。'}
+      </p>
+    )}
 
     <div class="story-body" set:html={html} />
 
