@@ -24,7 +24,7 @@ const artifactDir = process.env.AUDIT_OUT_DIR
   : path.join(root, 'audit-artifacts');
 await fs.mkdir(path.join(artifactDir, 'screens', site), { recursive: true });
 
-const server = await startServer(dist);
+const server = await startServer(dist, 0, path.join(root, 'images', 'assets'));
 const base = `http://127.0.0.1:${server.port}`;
 const result = { site, pages: {}, a11y: {}, visual: {}, lighthouse: {}, linkcheck: null, failures: [] };
 

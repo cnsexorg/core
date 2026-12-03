@@ -21,13 +21,31 @@ const types = {
   '.pdf': 'application/pdf',
 };
 
-export function startServer(dist, port = 0) {
+export function startServer(dist, port = 0, assetsDir = null) {
   const root = path.resolve(dist);
+  const assets = assetsDir ? path.resolve(assetsDir) : null;
   const server = http.createServer((req, res) => {
     try {
       const url = new URL(req.url || '/', 'http://localhost');
       let pathname = decodeURIComponent(url.pathname);
       if (pathname.includes('\0')) throw new Error('bad path');
+      if (assets && pathname.startsWith('/__images/')) {
+        const relative = pathname.slice('/__images/'.length);
+        const file = path.join(assets, relative);
+        if (!path.resolve(file).startsWith(assets) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+          res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+          res.end('Not found');
+          return;
+        }
+        const stat = fs.statSync(file);
+        res.writeHead(200, {
+          'content-type': types[path.extname(file).toLowerCase()] || 'application/octet-stream',
+          'content-length': stat.size,
+          'cache-control': 'public, max-age=3600',
+        });
+        fs.createReadStream(file).pipe(res);
+        return;
+      }
       let file = path.join(root, pathname);
       if (!path.resolve(file).startsWith(root)) throw new Error('outside root');
       const candidates = [];
@@ -46,8 +64,20 @@ export function startServer(dist, port = 0) {
         return;
       }
       const stat = fs.statSync(found);
+      const type = types[path.extname(found).toLowerCase()] || 'application/octet-stream';
+      if (assets && type.startsWith('text/html')) {
+        const html = fs.readFileSync(found, 'utf8').replaceAll('https://images.cnsex.org/', '/__images/');
+        const body = Buffer.from(html);
+        res.writeHead(found.endsWith('404.html') ? 404 : 200, {
+          'content-type': type,
+          'content-length': body.length,
+          'cache-control': 'no-store',
+        });
+        res.end(body);
+        return;
+      }
       res.writeHead(found.endsWith('404.html') ? 404 : 200, {
-        'content-type': types[path.extname(found).toLowerCase()] || 'application/octet-stream',
+        'content-type': type,
         'content-length': stat.size,
         'cache-control': 'no-store',
       });
