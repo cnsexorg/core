@@ -63,6 +63,7 @@ export const storyMetaSchema = z
     textual_witness: z.string().default(''),
     translation_note: z.string().default(''),
     image_note: z.string().default(''),
+    image_note_en: z.string().default(''),
     sensitivity: z.enum(sensitivityKeys).default('none'),
     content_note_zh: z.string().default(''),
     content_note_en: z.string().default(''),
@@ -133,3 +134,4 @@ export function validateStoryMeta(input: unknown, sourcePath = 'meta.json'): Sto
   }
   return result.data;
 }
+
