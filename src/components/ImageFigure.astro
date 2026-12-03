@@ -42,6 +42,7 @@ const credit = image?.credit || '';
         alt={alt}
         width={image.width}
         height={image.height}
+        style={`aspect-ratio: ${image.width} / ${image.height};`}
         loading={priority ? 'eager' : 'lazy'}
         fetchpriority={priority ? 'high' : 'auto'}
         decoding="async"

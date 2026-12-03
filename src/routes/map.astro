@@ -53,13 +53,13 @@ const total = stories.length;
     </p>
 
     <figure class="map-frame">
-      <svg class="world-map" viewBox="0 0 1000 500" role="img" aria-label={lang === 'en' ? 'World map with story counts by editorial region' : '按编辑地域标注故事数量的世界地图'}>
+      <svg class="world-map" viewBox="0 0 1000 500" role="group" aria-label={lang === 'en' ? 'World map with story counts by editorial region' : '按编辑地域标注故事数量的世界地图'}>
         <path class="map-land" d={worldLandPath} />
         {points.map((point) => (
-          <a href={point.href} class="map-point" aria-label={`${lang === 'en' ? point.nameEn : point.nameZh}: ${point.count}`}>
+          <a href={point.href} class="map-point" aria-label={`${point.count} ${lang === 'en' ? point.nameEn : point.nameZh}`}>
             <circle cx={point.x} cy={point.y} r={point.radius} />
-            <text x={point.x} y={point.y + 4} text-anchor="middle">{point.count}</text>
-            <text class="map-label" x={point.x + point.radius + 5} y={point.y + 4}>
+            <text x={point.x} y={point.y + 4} text-anchor="middle" aria-hidden="true">{point.count}</text>
+            <text class="map-label" x={point.x + point.radius + 5} y={point.y + 4} aria-hidden="true">
               {lang === 'en' ? point.nameEn : point.nameZh}
             </text>
           </a>

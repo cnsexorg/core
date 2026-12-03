@@ -41,11 +41,11 @@ jobs:
           node-version: 22
 
       - name: Run content and asset gate
-        run: node core/scripts/quality-check.mjs
+        run: node core/scripts/quality-check.mjs --strict
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
         with:
           name: coverage-v1
-          path: reports/
+          path: poignant-love-stories/reports/
           if-no-files-found: ignore
