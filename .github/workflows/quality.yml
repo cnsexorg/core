@@ -15,21 +15,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout core
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: cnsexorg/core
           path: core
           token: ${{ secrets.SHAN_YOU_MU_READ_TOKEN || github.token }}
 
       - name: Checkout content
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: cnsexorg/poignant-love-stories
           path: poignant-love-stories
           token: ${{ secrets.SHAN_YOU_MU_READ_TOKEN || github.token }}
 
       - name: Checkout images
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: cnsexorg/images
           path: images
