@@ -33,6 +33,6 @@
     "chrome-launcher": "^1.2.3",
     "lighthouse": "^13.6.0",
     "playwright": "^1.65.2",
-    "sharp": "^0.34.5"
+    "sharp": "^0.35.6"
   }
 }
