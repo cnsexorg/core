@@ -36,7 +36,7 @@ jobs:
           token: ${{ secrets.SHAN_YOU_MU_READ_TOKEN || github.token }}
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
 

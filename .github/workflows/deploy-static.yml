@@ -47,7 +47,7 @@ jobs:
           git clone --depth 1 "https://${AUTH}github.com/cnsexorg/images.git" ../images
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
 
