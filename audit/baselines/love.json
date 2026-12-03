@@ -497,9 +497,9 @@
       "path": "/stories/arzu-kamber/",
       "metrics": {
         "title": "阿尔祖与坎贝尔 · 爱",
-        "scrollWidth": 2154,
+        "scrollWidth": 1440,
         "clientWidth": 1440,
-        "overflow": true,
+        "overflow": false,
         "header": {
           "x": 0,
           "y": 0,
@@ -516,11 +516,11 @@
           "x": 0,
           "y": 69,
           "w": 1440,
-          "h": 4102
+          "h": 4607
         },
         "footer": {
           "x": 0,
-          "y": 4171,
+          "y": 4676,
           "w": 1440,
           "h": 140
         },
@@ -538,9 +538,9 @@
       "path": "/stories/arzu-kamber/",
       "metrics": {
         "title": "阿尔祖与坎贝尔 · 爱",
-        "scrollWidth": 2154,
+        "scrollWidth": 1440,
         "clientWidth": 1440,
-        "overflow": true,
+        "overflow": false,
         "header": {
           "x": 0,
           "y": 0,
@@ -557,11 +557,11 @@
           "x": 0,
           "y": 69,
           "w": 1440,
-          "h": 4102
+          "h": 4607
         },
         "footer": {
           "x": 0,
-          "y": 4171,
+          "y": 4676,
           "w": 1440,
           "h": 140
         },
@@ -579,9 +579,9 @@
       "path": "/stories/arzu-kamber/",
       "metrics": {
         "title": "阿尔祖与坎贝尔 · 爱",
-        "scrollWidth": 1780,
+        "scrollWidth": 390,
         "clientWidth": 390,
-        "overflow": true,
+        "overflow": false,
         "header": {
           "x": 0,
           "y": 0,
@@ -598,11 +598,11 @@
           "x": 0,
           "y": 59,
           "w": 390,
-          "h": 4617
+          "h": 5260
         },
         "footer": {
           "x": 0,
-          "y": 4675,
+          "y": 5318,
           "w": 390,
           "h": 193
         },
@@ -620,9 +620,9 @@
       "path": "/stories/arzu-kamber/",
       "metrics": {
         "title": "阿尔祖与坎贝尔 · 爱",
-        "scrollWidth": 1780,
+        "scrollWidth": 390,
         "clientWidth": 390,
-        "overflow": true,
+        "overflow": false,
         "header": {
           "x": 0,
           "y": 0,
@@ -639,11 +639,11 @@
           "x": 0,
           "y": 59,
           "w": 390,
-          "h": 4617
+          "h": 5260
         },
         "footer": {
           "x": 0,
-          "y": 4675,
+          "y": 5318,
           "w": 390,
           "h": 193
         },

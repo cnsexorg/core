@@ -24,7 +24,7 @@ const artifactDir = process.env.AUDIT_OUT_DIR
   : path.join(root, 'audit-artifacts');
 await fs.mkdir(path.join(artifactDir, 'screens', site), { recursive: true });
 
-const server = await startServer(dist, 0, path.join(root, 'images', 'assets'));
+const server = await startServer(dist, 0, site === 'images' ? null : path.join(root, 'images', 'assets'));
 const base = `http://127.0.0.1:${server.port}`;
 const result = { site, pages: {}, a11y: {}, visual: {}, lighthouse: {}, linkcheck: null, failures: [] };
 
@@ -181,7 +181,7 @@ if (!skipVisual) {
             });
             return data;
           }, route, key);
-          if (!current.viewports[id]) current.viewports[id] = { path: route, metrics };
+          current.viewports[id] = { path: route, metrics };
           result.visual[id] = metrics;
           result.visual[id].baselinePath = route;
           if (metrics.overflow) {
