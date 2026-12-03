@@ -721,5 +721,6 @@
         "baselinePath": "/stories/ashima/"
       }
     }
-  }
+  },
+  "platform": "win32"
 }

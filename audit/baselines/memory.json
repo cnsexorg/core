@@ -721,5 +721,6 @@
         "baselinePath": "/stories/hadrian-antinous/"
       }
     }
-  }
+  },
+  "platform": "win32"
 }

@@ -201,7 +201,8 @@ function hamming(a, b) {
 
 if (!skipVisual) {
   const before = await fs.readFile(baselinePath, 'utf8').then(JSON.parse).catch(() => null);
-  const current = before ? JSON.parse(JSON.stringify(before)) : { site, viewports: {} };
+  const current = before ? JSON.parse(JSON.stringify(before)) : { site, platform: process.platform, viewports: {} };
+  current.platform = process.platform;
   for (const { key, route } of pages) {
     for (const [vpName, viewport] of viewports) {
       for (const theme of ['light', 'dark']) {
@@ -243,7 +244,12 @@ if (!skipVisual) {
     for (const [id, expected] of Object.entries(before.viewports || {})) {
       const actual = result.visual[id];
       if (!actual) { result.failures.push(`visual missing ${id}`); continue; }
-      const diffs = compare(expected.metrics, actual);
+      const expectedMetrics = { ...expected.metrics };
+      // Screenshot hashes are not comparable across operating systems: the same
+      // page rasterises with different fonts and subpixel rules. Geometry is
+      // still compared everywhere; the hash is enforced on its own platform.
+      if (before.platform && before.platform !== process.platform) delete expectedMetrics.visualHash;
+      const diffs = compare(expectedMetrics, actual);
       if (diffs.length) result.failures.push(`visual ${id}: ${diffs.join('; ')}`);
     }
   }

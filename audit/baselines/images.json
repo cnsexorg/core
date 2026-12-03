@@ -377,5 +377,6 @@
         "baselinePath": "/image/met-446560-archive/"
       }
     }
-  }
+  },
+  "platform": "win32"
 }

@@ -721,5 +721,6 @@
         "baselinePath": "/stories/antigone/"
       }
     }
-  }
+  },
+  "platform": "win32"
 }

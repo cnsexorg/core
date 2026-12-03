@@ -721,5 +721,6 @@
         "baselinePath": "/stories/arzu-kamber/"
       }
     }
-  }
+  },
+  "platform": "win32"
 }
