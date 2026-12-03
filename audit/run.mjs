@@ -19,7 +19,9 @@ const skipVisual = hasFlag('skip-visual');
 const skipExternal = hasFlag('skip-external');
 const root = path.resolve(import.meta.dirname, '..', '..');
 const baselinePath = path.join(root, 'core', 'audit', 'baselines', `${site}.json`);
-const artifactDir = path.join(root, 'audit-artifacts');
+const artifactDir = process.env.AUDIT_OUT_DIR
+  ? path.resolve(process.env.AUDIT_OUT_DIR)
+  : path.join(root, 'audit-artifacts');
 await fs.mkdir(path.join(artifactDir, 'screens', site), { recursive: true });
 
 const server = await startServer(dist);
@@ -187,7 +189,13 @@ function compare(expected, actual) {
   const diffs = [];
   const walk = (a, b, prefix) => {
     if (typeof a === 'number' && typeof b === 'number') {
-      if (Math.abs(a - b) > 6) diffs.push(`${prefix} ${a} -> ${b}`);
+      // Font fallback differs between Windows and the Linux CI runner. Allow a
+      // small relative drift on vertical geometry, but not on horizontal layout.
+      const vertical = /\.(y|h)$/.test(prefix);
+      const tolerance = vertical
+        ? Math.max(10, Math.max(Math.abs(a), Math.abs(b)) * 0.03)
+        : 6;
+      if (Math.abs(a - b) > tolerance) diffs.push(`${prefix} ${a} -> ${b}`);
       return;
     }
     if (a && typeof a === 'object' && b && typeof b === 'object') {
@@ -263,7 +271,7 @@ if (!skipLighthouse) {
 try {
   const { spawnSync } = await import('node:child_process');
   const extra = skipExternal ? [] : ['--external-limit=20'];
-  const proc = spawnSync(process.execPath, [path.join(import.meta.dirname, 'linkcheck.mjs'), `--dist=${dist}`, `--site=${site}`, ...extra], {
+  const proc = spawnSync(process.execPath, [path.join(import.meta.dirname, 'linkcheck.mjs'), `--dist=${dist}`, `--site=${site}`, `--out=${artifactDir}`, ...extra], {
     encoding: 'utf8',
     maxBuffer: 10 * 1024 * 1024,
   });

@@ -6,6 +6,7 @@ const args = process.argv.slice(2);
 const dist = path.resolve(args.find((a) => a.startsWith('--dist='))?.split('=')[1] || 'dist');
 const externalLimit = Number(args.find((a) => a.startsWith('--external-limit='))?.split('=')[1] || 0);
 const site = args.find((a) => a.startsWith('--site='))?.split('=')[1] || 'site';
+const outDir = path.resolve(args.find((a) => a.startsWith('--out='))?.split('=').slice(1).join('=') || 'audit-artifacts');
 const siteHosts = {
   main: 'cnsex.org',
   love: 'love.cnsex.org',
@@ -135,8 +136,8 @@ const report = {
   external_bad: badExternal,
   external_warnings: warnings,
 };
-await fs.mkdir('audit-artifacts', { recursive: true });
-await fs.writeFile(`audit-artifacts/linkcheck-${site}.json`, JSON.stringify(report, null, 2));
+await fs.mkdir(outDir, { recursive: true });
+await fs.writeFile(path.join(outDir, `linkcheck-${site}.json`), JSON.stringify(report, null, 2));
 console.log(`linkcheck ${site}: pages=${files.length} internal=${checked.size} broken=${broken.length} external=${externalResults.length} bad=${badExternal.length} warn=${warnings.length}`);
 if (broken.length) console.log(JSON.stringify(broken.slice(0, 20), null, 2));
 if (badExternal.length) console.log(JSON.stringify(badExternal.slice(0, 20), null, 2));
