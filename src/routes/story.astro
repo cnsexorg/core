@@ -130,7 +130,7 @@ const jsonLd = JSON.stringify({
           {story.sources.map((source) => (
             <li>
               {source.url ? <a href={source.url}>{source.citation}</a> : source.citation}
-              {source.note ? ` — ${source.note}` : ''}
+              {(lang === 'en' ? source.note_en : source.note) ? ` — ${lang === 'en' ? source.note_en : source.note}` : ''}
             </li>
           ))}
         </ol>

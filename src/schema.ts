@@ -36,6 +36,7 @@ export const sourceSchema = z.object({
   citation: z.string().min(1),
   url: z.string().url().optional().or(z.literal('')),
   note: z.string().optional().default(''),
+  note_en: z.string().optional().default(''),
 });
 
 export const storyMetaSchema = z
@@ -137,4 +138,5 @@ export function validateStoryMeta(input: unknown, sourcePath = 'meta.json'): Sto
   }
   return result.data;
 }
+
 
