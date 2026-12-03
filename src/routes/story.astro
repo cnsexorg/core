@@ -9,9 +9,12 @@ import {
   getPublishedStories,
   getRelatedStories,
   getStoryBySlug,
+  imageCandidates,
   renderMarkdown,
   storyDescription,
+  storyPlace,
   storyTitle,
+  storyYear,
 } from '../content';
 import { doors, getMotifLabel, getRegion, seriesLabels } from '../taxonomy';
 
@@ -30,6 +33,9 @@ const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as c
 const prefix = lang === 'en' ? '/en' : '';
 const story = getStoryBySlug(site, slug);
 if (!story) throw new Error(`未找到故事：${slug}`);
+const motifLabels = [...new Set(
+  story.motifs.map((motif) => getMotifLabel(motif, lang)).filter(Boolean),
+)];
 const body = lang === 'en' ? story.bodyEn : story.bodyZh;
 if (!body.trim()) throw new Error(`故事 ${story.slug} 的 ${lang} 正文为空，但状态为 published`);
 let html = renderMarkdown(body);
@@ -69,14 +75,6 @@ const citation = `${title}. ${lang === 'en' ? 'Shan You Mu' : '山有木'}, ${st
 const updated = story.updated_at ?? story.published_at;
 const plainBody = body.replace(/[#>*_`\[\]()~-]/g, ' ').replace(/\s+/g, ' ').trim();
 const readingMinutes = Math.max(4, Math.ceil(plainBody.length / (lang === 'en' ? 1150 : 430)));
-const eraLabel = {
-  ancient: 'Ancient',
-  medieval: 'Medieval',
-  'early-modern': 'Early Modern',
-  modern: 'Modern',
-  contemporary: 'Contemporary',
-}[story.era] || '';
-const yearEn = /^[\x00-\x7F]+$/.test(story.year_label) ? story.year_label : '';
 const natureLabel = {
   history: { zh: '史实', en: 'History' },
   literature: { zh: '文学', en: 'Literature' },
@@ -84,9 +82,25 @@ const natureLabel = {
   oral: { zh: '口传', en: 'Oral tradition' },
   memoir: { zh: '自述', en: 'Memoir' },
 }[story.source_type];
-const meta = lang === 'en'
-  ? [natureLabel?.en, collectionName, yearEn || eraLabel, regionName].filter(Boolean).join(' · ')
-  : [natureLabel?.zh, collectionName, story.year_label, story.place, regionName].filter(Boolean).join(' · ');
+const uniqueParts = (parts: Array<string | undefined>) => {
+  const out: string[] = [];
+  for (const part of parts) {
+    const value = part?.trim();
+    if (!value) continue;
+    if (out.some((previous) => previous.includes(value) || value.includes(previous))) continue;
+    out.push(value);
+  }
+  return out;
+};
+const year = storyYear(story, lang);
+const place = storyPlace(story, lang);
+const meta = uniqueParts([
+  lang === 'en' ? natureLabel?.en : natureLabel?.zh,
+  collectionName,
+  year,
+  place,
+  regionName,
+]).join(' · ');
 const description = storyDescription(story, lang);
 const hero = story.image_ids.length > 0 ? getImageById(story.image_ids[0]) : undefined;
 const storyImages = story.image_ids.map((id) => getImageById(id)).filter(Boolean);
@@ -106,9 +120,9 @@ const originalLanguageNote = lang === 'en'
   : (story.original_language || '不指定单一原文；见下方来源所注版本。');
 const ogImage = hero?.files.og ? `https://images.cnsex.org/${hero.files.og}` : undefined;
 const ogAlt = hero ? (lang === 'en' ? hero.alt_en : hero.alt_zh) : '';
-const heroFile = (key: string) => hero?.files[key] || '';
-const heroAvif = [heroFile('480-avif'), heroFile('960-avif')].filter(Boolean);
-const heroFallback = heroFile('960-webp') || heroFile('960-avif') || heroFile('480-webp') || heroFile('480-avif');
+const heroAvif = hero ? imageCandidates(hero, 'avif') : [];
+const heroWebp = hero ? imageCandidates(hero, 'webp') : [];
+const heroFallback = heroWebp.at(-1)?.file || heroAvif.at(-1)?.file || '';
 const jsonLd = JSON.stringify({
   '@context': 'https://schema.org',
   '@graph': [
@@ -123,8 +137,8 @@ const jsonLd = JSON.stringify({
       mainEntityOfPage: canonicalUrl,
       author: { '@type': 'Organization', name: lang === 'en' ? 'Shan You Mu' : '山有木' },
       publisher: { '@type': 'Organization', name: lang === 'en' ? 'Shan You Mu' : '山有木' },
-      about: { '@type': 'Place', name: story.place },
-      mentions: story.motifs.map((motif) => ({ '@type': 'Thing', name: getMotifLabel(motif, lang) })),
+      about: { '@type': 'Place', name: place },
+      mentions: motifLabels.map((name) => ({ '@type': 'Thing', name })),
       citation: story.sources.map((source) => source.url).filter(Boolean),
     },
     {
@@ -156,7 +170,7 @@ const jsonLd = JSON.stringify({
       rel="preload"
       as="image"
       type="image/avif"
-      imagesrcset={heroAvif.map((item, index) => `https://images.cnsex.org/${item} ${index === 0 ? 480 : 960}w`).join(', ')}
+      imagesrcset={heroAvif.map((item) => `https://images.cnsex.org/${item.file} ${item.width}w`).join(', ')}
       imagesizes="(max-width: 720px) 92vw, 68ch"
       fetchpriority="high"
     />
@@ -243,9 +257,24 @@ const jsonLd = JSON.stringify({
           </details>
         )}
 
+        {story.claims.length > 0 && (
+          <details class="sources claims-ledger">
+            <summary>{lang === 'en' ? 'Claims ledger' : '判断依据'}</summary>
+            <ul>
+              {story.claims.map((claim) => (
+                <li>
+                  {claim.claim}
+                  {claim.source ? ` — ${claim.source}` : ''}
+                  <span class="source-primary">{claim.status}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+
         {story.motifs.length > 0 && (
           <div class="tags" aria-label={lang === 'en' ? 'Motifs' : '意象'}>
-            {story.motifs.map((motif) => <span class="tag">{getMotifLabel(motif, lang)}</span>)}
+            {motifLabels.map((label) => <span class="tag">{label}</span>)}
           </div>
         )}
 

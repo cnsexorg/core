@@ -10,6 +10,8 @@ const { lang = 'zh' } = Astro.props;
 const prefix = lang === 'en' ? '/en' : '';
 const brandHref = site.kind === 'main' ? `${prefix || '/'}` : `https://${site.domain}${prefix || '/'}`;
 const is404 = /\/404\/?$/.test(Astro.url.pathname);
+const currentPath = Astro.url.pathname;
+const isActive = (path: string) => path === '/' ? currentPath === '/' : (currentPath === path || currentPath.startsWith(path.endsWith('/') ? path : `${path}/`));
 const otherLangHref = (() => {
   if (is404) return lang === 'en' ? '/' : '/en/';
   const path = Astro.url.pathname;
@@ -54,19 +56,29 @@ const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
             <a
               href={`https://${doors[key].domain}${prefix || '/'}`}
               class={site.door === key ? 'current' : ''}
+              aria-current={site.door === key ? 'page' : undefined}
             >
               {lang === 'en' ? doors[key].nameEn : doors[key].nameZh}
             </a>
           ))}
           <a href={`https://images.cnsex.org${prefix || '/'}`}>{navLabel('图像库', 'Images')}</a>
-          <a href={`${prefix || ''}/reading/`}>{navLabel('阅读室', 'Reading room')}</a>
-          <a href={`${prefix || ''}/search/`}>{navLabel('搜索', 'Search')}</a>
+          <a href={`${prefix || ''}/reading/`} aria-current={isActive(`${prefix || ''}/reading/`) ? 'page' : undefined}>{navLabel('阅读室', 'Reading room')}</a>
+          <a href={`${prefix || ''}/search/`} aria-current={isActive(`${prefix || ''}/search/`) ? 'page' : undefined}>{navLabel('搜索', 'Search')}</a>
+        </>
+      ) : site.kind === 'images' ? (
+        <>
+          <a href={`https://cnsex.org${prefix || '/'}`}>{navLabel('主站', 'Main')}</a>
+          {doorKeys.map((key) => (
+            <a href={`https://${doors[key].domain}${prefix || '/'}`}>{lang === 'en' ? doors[key].nameEn : doors[key].nameZh}</a>
+          ))}
+          <a href={`${prefix || '/'}`} aria-current={isActive(`${prefix || '/'}`) ? 'page' : undefined}>{navLabel('图像库', 'Images')}</a>
+          <a href={`https://cnsex.org${prefix || '/'}search/`}>{navLabel('搜索', 'Search')}</a>
         </>
       ) : (
         <>
-          <a href={`${prefix || ''}/stories/`}>{navLabel('故事', 'Stories')}</a>
-          <a href={`${prefix || ''}/collections/`}>{navLabel('集合', 'Collections')}</a>
-          <a href={`${prefix || ''}/regions/`}>{navLabel('地域', 'Regions')}</a>
+          <a href={`${prefix || ''}/stories/`} aria-current={isActive(`${prefix || ''}/stories/`) ? 'page' : undefined}>{navLabel('故事', 'Stories')}</a>
+          <a href={`${prefix || ''}/collections/`} aria-current={isActive(`${prefix || ''}/collections/`) ? 'page' : undefined}>{navLabel('集合', 'Collections')}</a>
+          <a href={`${prefix || ''}/regions/`} aria-current={isActive(`${prefix || ''}/regions/`) ? 'page' : undefined}>{navLabel('地域', 'Regions')}</a>
           <a href={`https://cnsex.org${prefix || ''}/reading/`}>{navLabel('阅读室', 'Reading room')}</a>
           <a href={`https://images.cnsex.org${prefix || '/'}`}>{navLabel('图像库', 'Images')}</a>
           <a href={`https://cnsex.org${prefix || '/'}`}>{navLabel('主站', 'Main')}</a>
@@ -82,17 +94,30 @@ const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
 <script>
   const navToggle = document.querySelector<HTMLElement>('[data-nav-toggle]');
   const nav = document.getElementById('site-nav');
+  const closeNav = () => {
+    nav?.classList.remove('is-open');
+    navToggle?.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('nav-open');
+  };
   navToggle?.addEventListener('click', () => {
     const open = nav?.classList.toggle('is-open') ?? false;
     navToggle.setAttribute('aria-expanded', String(open));
     document.body.classList.toggle('nav-open', open);
   });
   nav?.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', () => {
-      nav.classList.remove('is-open');
-      navToggle?.setAttribute('aria-expanded', 'false');
-      document.body.classList.remove('nav-open');
-    });
+    link.addEventListener('click', closeNav);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && nav?.classList.contains('is-open')) {
+      closeNav();
+      navToggle?.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!nav?.classList.contains('is-open')) return;
+    const target = event.target;
+    if (!(target instanceof Node) || nav.contains(target) || navToggle?.contains(target)) return;
+    closeNav();
   });
 
   const themeToggle = document.querySelector<HTMLElement>('[data-theme-toggle]');
@@ -101,6 +126,13 @@ const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
     const saved = document.documentElement.dataset.theme;
     if (saved === 'dark' || saved === 'light') return saved;
     return media.matches ? 'dark' : 'light';
+  };
+  const persistTheme = (theme: 'light' | 'dark') => {
+    try { localStorage.setItem('sym-theme', theme); } catch {}
+    try {
+      const domain = location.hostname.endsWith('cnsex.org') ? '; domain=.cnsex.org' : '';
+      document.cookie = `sym-theme=${theme}; path=/; max-age=31536000; samesite=lax${domain}`;
+    } catch {}
   };
   const updateThemeLabel = () => {
     if (!themeToggle) return;
@@ -112,7 +144,7 @@ const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
   themeToggle?.addEventListener('click', () => {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
-    try { localStorage.setItem('sym-theme', next); } catch {}
+    persistTheme(next);
     updateThemeLabel();
   });
   media.addEventListener?.('change', updateThemeLabel);

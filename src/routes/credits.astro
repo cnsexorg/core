@@ -23,6 +23,8 @@ const uniqueSources = sourceRows.filter((row) => {
   seen.add(key);
   return true;
 });
+const initialImages = images.slice(0, 24);
+const initialSources = uniqueSources.slice(0, 24);
 ---
 
 <Base title={lang === 'en' ? 'Sources and credits' : '来源与版权'} lang={lang}>
@@ -35,6 +37,12 @@ const uniqueSources = sourceRows.filter((row) => {
         {lang === 'en'
           ? 'Texts are written for this site. Pre-modern sources are cited in the edition used; translations are ours unless stated otherwise. Images are used only when the rights status is recorded.'
           : '站内正文为本站撰写。古籍与旧文本按所用版本标注；除特别说明外，译文为本站自译。图片仅在权利状态有记录时使用。'}
+      </p>
+      <p>
+        {lang === 'en'
+          ? 'Display headings use a subset of Noto Serif SC, renamed ShanYouMu Serif and released under the SIL Open Font License 1.1.'
+          : '标题字体为 Noto Serif SC 的子集，命名为 ShanYouMu Serif，按 SIL Open Font License 1.1 授权使用。'}
+        {' '}<a href="/fonts/OFL.txt">OFL</a>
       </p>
     </div>
 
@@ -55,7 +63,7 @@ const uniqueSources = sourceRows.filter((row) => {
 
     {images.length > 0 ? (
       <ul class="search-results credits-list" id="credit-list">
-        {images.map((image) => (
+        {initialImages.map((image) => (
           <li
             data-license={image.license}
             data-title={lang === 'zh' && image.title_zh ? image.title_zh : image.title}
@@ -72,20 +80,28 @@ const uniqueSources = sourceRows.filter((row) => {
     ) : (
       <p class="empty">{lang === 'en' ? 'No published images yet.' : '还没有正式图片。'}</p>
     )}
+    <button type="button" id="credit-load" class="filter-download" data-total={images.length}>
+      {lang === 'en' ? `Load all ${images.length} image credits` : `展开全部 ${images.length} 张图片版权`}
+    </button>
 
     <div class="section-head" style="margin-top: 3rem;">
       <h2>{lang === 'en' ? 'Text sources' : '文本来源'}</h2>
       <span>{uniqueSources.length}</span>
     </div>
     {uniqueSources.length > 0 ? (
-      <ul class="search-results">
-        {uniqueSources.map((source) => (
-          <li>
-            {source.url ? <a href={source.url} target="_blank" rel="noopener">{source.citation}</a> : source.citation}
-            <span> — <a href={source.storyUrl}>{source.story}</a></span>
-          </li>
-        ))}
-      </ul>
+      <>
+        <ul class="search-results" id="credit-source-list">
+          {initialSources.map((source) => (
+            <li>
+              {source.url ? <a href={source.url} target="_blank" rel="noopener">{source.citation}</a> : source.citation}
+              <span> — <a href={source.storyUrl}>{source.story}</a></span>
+            </li>
+          ))}
+        </ul>
+        <button type="button" id="credit-source-load" class="filter-download" data-total={uniqueSources.length}>
+          {lang === 'en' ? `Load all ${uniqueSources.length} text sources` : `展开全部 ${uniqueSources.length} 条文本来源`}
+        </button>
+      </>
     ) : (
       <p class="empty">{lang === 'en' ? 'No published story sources yet.' : '还没有正式故事的来源记录。'}</p>
     )}
@@ -96,35 +112,109 @@ const uniqueSources = sourceRows.filter((row) => {
   </section>
 
   <script>
-    const buttons = Array.from(document.querySelectorAll<HTMLElement>('[data-license]'));
-    const items = Array.from(document.querySelectorAll<HTMLElement>('#credit-list > li'));
+    const licenseButtons = Array.from(document.querySelectorAll<HTMLElement>('.filter-bar button[data-license]'));
+    const creditList = document.getElementById('credit-list');
+    const sourceList = document.getElementById('credit-source-list');
     const count = document.getElementById('credit-count');
+    const loadImagesButton = document.getElementById('credit-load') as HTMLButtonElement | null;
+    const loadSourcesButton = document.getElementById('credit-source-load') as HTMLButtonElement | null;
     const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
-    for (const button of buttons) {
-      button.addEventListener('click', () => {
-        const license = button.dataset.license || 'all';
-        for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
-        let visible = 0;
-        for (const item of items) {
-          const match = license === 'all' || item.dataset.license === license;
-          item.hidden = !match;
-          if (match) visible += 1;
+    const prefix = uiLang === 'en' ? '/en' : '';
+    let allImages: any[] | null = null;
+    let allSources: any[] | null = null;
+    let loading: Promise<void> | null = null;
+
+    async function ensureAll() {
+      if (allImages && allSources) return;
+      if (!loading) {
+        loading = fetch(`${prefix}/library-index.json`)
+          .then((response) => response.json())
+          .then((data) => { allImages = data.images || []; allSources = data.sources || []; })
+          .catch(() => { allImages = []; allSources = []; });
+      }
+      await loading;
+    }
+
+    function imageItem(image: any) {
+      const li = document.createElement('li');
+      li.dataset.license = image.license;
+      li.dataset.title = image.title;
+      li.dataset.credit = image.credit;
+      li.dataset.source = image.source;
+      const link = document.createElement('a');
+      link.href = image.source;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = image.title;
+      li.append(link, document.createTextNode(` — ${image.credit} · ${image.license}`));
+      return li;
+    }
+
+    function renderImages(images: any[], license = 'all') {
+      if (!creditList) return;
+      creditList.replaceChildren(...images.map(imageItem));
+      let visible = 0;
+      for (const item of Array.from(creditList.children) as HTMLElement[]) {
+        const match = license === 'all' || item.dataset.license === license;
+        item.hidden = !match;
+        if (match) visible += 1;
+      }
+      if (count) count.textContent = uiLang === 'en' ? `${visible} images` : `${visible} 张`;
+      if (loadImagesButton) loadImagesButton.hidden = true;
+    }
+
+    function renderSources(sources: any[]) {
+      if (!sourceList) return;
+      sourceList.replaceChildren(...sources.map((source) => {
+        const li = document.createElement('li');
+        if (source.url) {
+          const link = document.createElement('a');
+          link.href = source.url;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = source.citation;
+          li.append(link);
+        } else {
+          li.append(document.createTextNode(source.citation));
         }
-        if (count) count.textContent = uiLang === 'en' ? `${visible} images` : `${visible} 张`;
+        const span = document.createElement('span');
+        span.append(document.createTextNode(' — '));
+        const story = document.createElement('a');
+        story.href = source.storyUrl;
+        story.textContent = source.story;
+        span.append(story);
+        li.append(span);
+        return li;
+      }));
+      if (loadSourcesButton) loadSourcesButton.hidden = true;
+    }
+
+    for (const button of licenseButtons) {
+      button.addEventListener('click', async () => {
+        const license = button.dataset.license || 'all';
+        for (const item of licenseButtons) item.setAttribute('aria-pressed', String(item === button));
+        await ensureAll();
+        renderImages(allImages || [], license);
       });
     }
 
-    function csvCell(value) {
+    loadImagesButton?.addEventListener('click', async () => {
+      await ensureAll();
+      renderImages(allImages || []);
+    });
+    loadSourcesButton?.addEventListener('click', async () => {
+      await ensureAll();
+      renderSources(allSources || []);
+    });
+
+    function csvCell(value: string) {
       return `"${String(value || '').replace(/"/g, '""')}"`;
     }
 
-    document.getElementById('credit-csv')?.addEventListener('click', () => {
+    document.getElementById('credit-csv')?.addEventListener('click', async () => {
+      await ensureAll();
       const rows = [['title', 'credit', 'license', 'source_url']];
-      for (const item of items) {
-        if (item.hidden) continue;
-        const license = item.dataset.license || '';
-        rows.push([item.dataset.title || '', item.dataset.credit || '', license, item.dataset.source || '']);
-      }
+      for (const image of allImages || []) rows.push([image.title, image.credit, image.license, image.source]);
       const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
       const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
       const url = URL.createObjectURL(blob);

@@ -16,8 +16,22 @@ export const cultureKeys = [
 ] as const;
 export const eraKeys = ['ancient', 'medieval', 'early-modern', 'modern', 'contemporary'] as const;
 export const bondKeys = ['romantic', 'family', 'friendship', 'devotion', 'homeland', 'self'] as const;
-export const formKeys = ['myth', 'epic', 'folktale', 'drama', 'poetry', 'novel', 'letter', 'history'] as const;
+export const formKeys = [
+  'myth',
+  'epic',
+  'folktale',
+  'drama',
+  'poetry',
+  'novel',
+  'letter',
+  'history',
+  'memoir',
+  'oral-history',
+  'diary',
+] as const;
 export const sourceTypeKeys = ['history', 'literature', 'myth', 'oral', 'memoir'] as const;
+export const editorialFormKeys = ['short', 'standard', 'long'] as const;
+export const reviewStatusKeys = ['internal', 'external', 'community', 'pending'] as const;
 export const statusKeys = [
   'idea',
   'sourced',
@@ -37,6 +51,20 @@ export const sourceSchema = z.object({
   url: z.string().url().optional().or(z.literal('')),
   note: z.string().optional().default(''),
   note_en: z.string().optional().default(''),
+});
+
+export const claimSchema = z.object({
+  claim: z.string().min(1),
+  source: z.string().default(''),
+  status: z.enum(['checked', 'contested', 'unverified']).default('checked'),
+});
+
+export const reviewSchema = z.object({
+  status: z.enum(reviewStatusKeys).default('internal'),
+  reviewers: z.array(z.string()).default([]),
+  date: z.string().default(''),
+  note: z.string().default(''),
+  note_en: z.string().default(''),
 });
 
 export const storyMetaSchema = z
@@ -87,13 +115,28 @@ export const storyMetaSchema = z
     updated_at: z.string().nullable().default(null),
     summary_zh: z.string().default(''),
     summary_en: z.string().default(''),
+    editorial_form: z.enum(editorialFormKeys).default('standard'),
+    editorial_note: z.string().default(''),
+    language_family: z.string().default(''),
+    claims: z.array(claimSchema).default([]),
+    review: reviewSchema.optional(),
+    corrections: z
+      .array(
+        z.object({
+          date: z.string().min(1),
+          field: z.string().min(1),
+          note: z.string().min(1),
+          note_en: z.string().default(''),
+        }),
+      )
+      .default([]),
   })
   .superRefine((value, ctx) => {
-    if (value.status !== 'idea' && value.sources.length < 3) {
+    if (value.status !== 'idea' && value.sources.length < 1) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['sources'],
-        message: 'status 进入 sourced 后至少需要 3 条来源',
+        message: 'status 进入 sourced 后至少需要一条可核查来源',
       });
     }
 
@@ -123,6 +166,7 @@ export const imageSchema = z.object({
   title: z.string().min(1),
   title_zh: z.string().default(''),
   creator: z.string().default(''),
+  creator_status: z.enum(['recorded', 'unidentified']).default('recorded'),
   date: z.string().default(''),
   culture: z.enum(cultureKeys),
   medium: z.string().default(''),
@@ -137,6 +181,7 @@ export const imageSchema = z.object({
   height: z.number().int().positive().optional(),
   files: z.record(z.string(), z.string()).default({}),
   story_refs: z.array(z.string()).default([]),
+  archive_only: z.boolean().default(false),
   status: z.enum(['draft', 'cleared', 'published', 'retired']).default('draft'),
 });
 

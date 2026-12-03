@@ -1,14 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import site from 'virtual:shan-you-mu/site';
-import { getPublishedStories, storyTitle } from '../content';
+import { getPublishedStories, storyPlace, storyTitle, storyYear } from '../content';
 import { doors, eras } from '../taxonomy';
 
 const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
 const prefix = lang === 'en' ? '/en' : '';
 const stories = getPublishedStories(null);
 
-function yearValue(label: string): number {
+function yearValue(story: (typeof stories)[number]): number {
+  if (typeof story.year_start === 'number') return story.year_start;
+  const label = story.year_label;
   const century = label.match(/(公元前|前)\s*(\d+)\s*世纪/);
   if (century) return -Number(century[2]) * 100 + 50;
   const bc = label.match(/(公元前|前)\s*(\d{1,4})/);
@@ -38,7 +40,7 @@ const groups = eras.map((era) => ({
   }[era.key],
   stories: stories
     .filter((story) => story.era === era.key)
-    .sort((a, b) => yearValue(a.year_label) - yearValue(b.year_label) || a.collection_order - b.collection_order),
+    .sort((a, b) => yearValue(a) - yearValue(b) || a.collection_order - b.collection_order),
 }));
 const total = groups.reduce((sum, group) => sum + group.stories.length, 0);
 ---
@@ -75,11 +77,11 @@ const total = groups.reduce((sum, group) => sum + group.stories.length, 0);
               {group.stories.map((story) => (
                 <li class="timeline-item">
                   <a href={`https://${doors[story.door].domain}${prefix}/stories/${story.slug}/`}>
-                    <span class="timeline-year">{story.year_label}</span>
+                    <span class="timeline-year">{storyYear(story, lang)}</span>
                     <strong>{storyTitle(story, lang)}</strong>
                     <span class="timeline-meta">
                       {lang === 'en' ? doors[story.door].nameEn : doors[story.door].nameZh}
-                      {' · '}{story.place}
+                      {' · '}{storyPlace(story, lang)}
                     </span>
                   </a>
                 </li>

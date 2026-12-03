@@ -1,4 +1,7 @@
 import type { DoorKey } from './types';
+import motifFallbackZh from '../data/motif-zh-cache.json';
+
+const fallbackZh = motifFallbackZh as Record<string, string | null>;
 
 export const doors = {
   love: {
@@ -212,68 +215,182 @@ export const eras = [  { key: 'ancient', nameZh: '古代', nameEn: 'Ancient' },
   { key: 'contemporary', nameZh: '当代', nameEn: 'Contemporary' },
 ] as const;
 
-export const motifLabels: Record<string, { zh: string; en: string }> = {
-  marriage: { zh: '婚姻', en: 'Marriage' },
-  letters: { zh: '书信', en: 'Letters' },
-  war: { zh: '战争', en: 'War' },
-  exile: { zh: '流亡', en: 'Exile' },
-  'first-sight': { zh: '初见', en: 'First Sight' },
-  river: { zh: '河', en: 'River' },
-  death: { zh: '死亡', en: 'Death' },
-  tomb: { zh: '墓', en: 'Tomb' },
-  return: { zh: '归返', en: 'Return' },
-  memory: { zh: '记忆', en: 'Memory' },
-  wedding: { zh: '婚礼', en: 'Wedding' },
-  garden: { zh: '花园', en: 'Garden' },
-  'milky-way': { zh: '银河', en: 'Milky Way' },
-  weaving: { zh: '织作', en: 'Weaving' },
-  cowherd: { zh: '牧牛', en: 'Cowherd' },
-  'magpie-bridge': { zh: '鹊桥', en: 'Magpie Bridge' },
-  'annual-meeting': { zh: '一年一会', en: 'Annual Meeting' },
-  school: { zh: '学堂', en: 'School' },
-  madness: { zh: '疯狂', en: 'Madness' },
-  desert: { zh: '荒野', en: 'Desert' },
-  'forbidden-love': { zh: '禁忌之爱', en: 'Forbidden Love' },
-  verses: { zh: '诗行', en: 'Verses' },
-  grave: { zh: '坟墓', en: 'Grave' },
-  walls: { zh: '城墙', en: 'Walls' },
-  helmet: { zh: '头盔', en: 'Helmet' },
-  child: { zh: '孩子', en: 'Child' },
-  war: { zh: '战争', en: 'War' },
-  farewell: { zh: '告别', en: 'Farewell' },
-  enslavement: { zh: '被掳为奴', en: 'Enslavement' },
-  underworld: { zh: '冥界', en: 'Underworld' },
-  music: { zh: '音乐', en: 'Music' },
-  'looking-back': { zh: '回头', en: 'Looking Back' },
-  snake: { zh: '蛇', en: 'Snake' },
-  'second-death': { zh: '第二次死亡', en: 'Second Death' },
-  memory: { zh: '记忆', en: 'Memory' },
-  cave: { zh: '山洞', en: 'Cave' },
-  marriage: { zh: '婚姻', en: 'Marriage' },
-  departure: { zh: '离去', en: 'Departure' },
-  pyre: { zh: '火葬堆', en: 'Pyre' },
-  curse: { zh: '诅咒', en: 'Curse' },
-  empire: { zh: '帝国', en: 'Empire' },
-  bow: { zh: '弓', en: 'Bow' },
-  'fire-ordeal': { zh: '火的考验', en: 'Trial by Fire' },
-  exile: { zh: '流放', en: 'Exile' },
-  abduction: { zh: '劫走', en: 'Abduction' },
-  vow: { zh: '誓言', en: 'Vow' },
-  return: { zh: '归返', en: 'Return' },
-  wall: { zh: '墙', en: 'Wall' },
-  veil: { zh: '面纱', en: 'Veil' },
-  lioness: { zh: '母狮', en: 'Lioness' },
-  mulberry: { zh: '桑树', en: 'Mulberry' },
-  sword: { zh: '剑', en: 'Sword' },
-  night: { zh: '夜', en: 'Night' },
-  'golden-fleece': { zh: '金羊毛', en: 'Golden Fleece' },
-  children: { zh: '孩子', en: 'Children' },
-  fire: { zh: '火', en: 'Fire' },
+export type MotifEntry = {
+  key: string;
+  zh: string;
+  en: string;
+  aliases?: string[];
 };
 
-export function getMotifLabel(key: string, lang: 'zh' | 'en'): string {
-  const label = motifLabels[key];
-  return label ? label[lang] : key;
+/**
+ * Curated display vocabulary. Raw `meta.json` motifs are free-form editorial
+ * slugs; only entries with a canonical label are shown on story pages, so a
+ * Chinese page can never leak an English fallback such as `horse`.
+ */
+export const motifRegistry: MotifEntry[] = [
+  { key: 'marriage', zh: '婚姻', en: 'Marriage', aliases: ['arranged marriage', 'arranged-marriage', 'forced marriage', 'forced-marriage', 'remarriage', 'betrothal', 'wedding', 'elopement', 'divorce', 'annulment'] },
+  { key: 'first-sight', zh: '初见', en: 'First Sight', aliases: ['first sight', 'love at first sight'] },
+  { key: 'letters', zh: '书信', en: 'Letters', aliases: ['letter', 'letters home', 'note', 'manuscript', 'books', 'book', 'prayer book'] },
+  { key: 'war', zh: '战争', en: 'War', aliases: ['battle', 'siege', 'duel', 'revolution', 'empire', 'founding'] },
+  { key: 'exile', zh: '流亡', en: 'Exile', aliases: ['banishment', 'displacement'] },
+  { key: 'return', zh: '归返', en: 'Return', aliases: ['reunion', 'homecoming'] },
+  { key: 'river', zh: '河', en: 'River', aliases: ['stream', 'bank'] },
+  { key: 'sea', zh: '海', en: 'Sea', aliases: ['ocean', 'ship', 'boat', 'oar', 'island', 'harbor', 'harbour'] },
+  { key: 'death', zh: '死亡', en: 'Death', aliases: ['funeral', 'pyre', 'execution', 'murder', 'suicide'] },
+  { key: 'tomb', zh: '墓', en: 'Tomb', aliases: ['grave', 'cemetery', 'burial'] },
+  { key: 'memory', zh: '记忆', en: 'Memory', aliases: ['remembrance', 'nostalgia'] },
+  { key: 'garden', zh: '花园', en: 'Garden', aliases: ['orchard', 'courtyard garden'] },
+  { key: 'weaving', zh: '织作', en: 'Weaving', aliases: ['loom', 'spinning', 'embroidery'] },
+  { key: 'school', zh: '学堂', en: 'School', aliases: ['academy', 'classroom'] },
+  { key: 'desert', zh: '荒野', en: 'Desert', aliases: ['waste', 'wilderness'] },
+  { key: 'forbidden-love', zh: '禁忌之爱', en: 'Forbidden Love' },
+  { key: 'poetry', zh: '诗', en: 'Poetry', aliases: ['verses', 'verse', 'poem', 'poems'] },
+  { key: 'child', zh: '孩子', en: 'Child', aliases: ['children', 'son', 'sons', 'daughter'] },
+  { key: 'farewell', zh: '告别', en: 'Farewell', aliases: ['parting', 'departure', 'separation', 'absence'] },
+  { key: 'enslavement', zh: '被掳为奴', en: 'Enslavement', aliases: ['slavery', 'captivity', 'prison', 'servant'] },
+  { key: 'underworld', zh: '冥界', en: 'Underworld', aliases: ['hell', 'land of the dead'] },
+  { key: 'music', zh: '音乐', en: 'Music', aliases: ['song', 'melody', 'lament'] },
+  { key: 'looking-back', zh: '回头', en: 'Looking Back' },
+  { key: 'snake', zh: '蛇', en: 'Snake', aliases: ['serpent', 'naga'] },
+  { key: 'second-death', zh: '第二次死亡', en: 'Second Death' },
+  { key: 'cave', zh: '山洞', en: 'Cave', aliases: ['grotto'] },
+  { key: 'curse', zh: '诅咒', en: 'Curse', aliases: ['spell', 'hex'] },
+  { key: 'bow', zh: '弓', en: 'Bow', aliases: ['arrow'] },
+  { key: 'abduction', zh: '劫走', en: 'Abduction', aliases: ['kidnapping', 'rape'] },
+  { key: 'vow', zh: '誓言', en: 'Vow', aliases: ['oath', 'promise', 'pledge'] },
+  { key: 'wall', zh: '墙', en: 'Wall', aliases: ['walls', 'fortress', 'tower'] },
+  { key: 'veil', zh: '面纱', en: 'Veil' },
+  { key: 'lioness', zh: '母狮', en: 'Lioness' },
+  { key: 'mulberry', zh: '桑树', en: 'Mulberry' },
+  { key: 'sword', zh: '剑', en: 'Sword', aliases: ['blade', 'dagger'] },
+  { key: 'night', zh: '夜', en: 'Night', aliases: ['darkness', 'midnight'] },
+  { key: 'golden-fleece', zh: '金羊毛', en: 'Golden Fleece' },
+  { key: 'fire', zh: '火', en: 'Fire', aliases: ['flame', 'pyre'] },
+  { key: 'queen', zh: '女王', en: 'Queen', aliases: ['king', 'princess', 'emperor', 'empress'] },
+  { key: 'palace', zh: '宫殿', en: 'Palace', aliases: ['court', 'throne', 'kingdom', 'kingship', 'regent', 'harem'] },
+  { key: 'power', zh: '权力', en: 'Power', aliases: ['alliance', 'inheritance', 'will', 'genealogy', 'name', 'seal'] },
+  { key: 'dream', zh: '梦', en: 'Dream', aliases: ['vision', 'prophecy'] },
+  { key: 'jealousy', zh: '嫉妒', en: 'Jealousy', aliases: ['envy', 'rivalry'] },
+  { key: 'water', zh: '水', en: 'Water', aliases: ['well', 'lake', 'rain', 'flood', 'storm', 'hurricane'] },
+  { key: 'mountain', zh: '山', en: 'Mountain', aliases: ['hill', 'peak'] },
+  { key: 'forest', zh: '森林', en: 'Forest', aliases: ['woods', 'tree', 'pine', 'bamboo'] },
+  { key: 'grief', zh: '哀恸', en: 'Grief', aliases: ['mourning', 'loss', 'sorrow'] },
+  { key: 'portrait', zh: '画像', en: 'Portrait', aliases: ['painting', 'statue', 'image'] },
+  { key: 'recognition', zh: '认出', en: 'Recognition', aliases: ['disguise', 'reveal'] },
+  { key: 'devotion', zh: '忠贞', en: 'Devotion', aliases: ['faithfulness', 'loyalty'] },
+  { key: 'travel', zh: '行旅', en: 'Travel', aliases: ['journey', 'road', 'post road', 'train', 'carriage', 'camp', 'flight', 'escape', 'quest'] },
+  { key: 'rain', zh: '雨', en: 'Rain', aliases: ['monsoon'] },
+  { key: 'snow', zh: '雪', en: 'Snow', aliases: ['winter', 'ice'] },
+  { key: 'storm', zh: '风暴', en: 'Storm', aliases: ['tempest', 'hurricane'] },
+  { key: 'secret', zh: '秘密', en: 'Secret', aliases: ['rumour', 'scandal'] },
+  { key: 'gold', zh: '黄金', en: 'Gold', aliases: ['treasure', 'jade'] },
+  { key: 'beauty', zh: '美', en: 'Beauty', aliases: ['beautiful'] },
+  { key: 'ball', zh: '舞会', en: 'Ball', aliases: ['dance', 'feast'] },
+  { key: 'mirror', zh: '镜', en: 'Mirror', aliases: ['reflection'] },
+  { key: 'family', zh: '家庭', en: 'Family', aliases: ['mother', 'wife', 'brothers', 'stepmother', 'ancestors', 'bride'] },
+  { key: 'comb', zh: '梳', en: 'Comb', aliases: ['hair', 'hairpin'] },
+  { key: 'ring', zh: '戒指', en: 'Ring', aliases: ['brooch', 'jewel'] },
+  { key: 'illness', zh: '疾病', en: 'Illness', aliases: ['sickness', 'plague', 'medicine'] },
+  { key: 'chariot', zh: '车驾', en: 'Chariot', aliases: ['cart', 'wagon'] },
+  { key: 'revenge', zh: '复仇', en: 'Revenge', aliases: ['vengeance'] },
+  { key: 'flute', zh: '笛', en: 'Flute', aliases: ['pipe', 'lyre', 'qin'] },
+  { key: 'border', zh: '边界', en: 'Border', aliases: ['frontier', 'partition'] },
+  { key: 'friendship', zh: '友谊', en: 'Friendship', aliases: ['friends'] },
+  { key: 'volcano', zh: '火山', en: 'Volcano', aliases: ['eruption'] },
+  { key: 'betrayal', zh: '背叛', en: 'Betrayal', aliases: ['treason'] },
+  { key: 'bridge', zh: '桥', en: 'Bridge', aliases: ['crossing', 'ford'] },
+  { key: 'city', zh: '城市', en: 'City', aliases: ['village', 'town', 'venice', 'station'] },
+  { key: 'sacrifice', zh: '牺牲', en: 'Sacrifice', aliases: ['offering', 'ritual'] },
+  { key: 'sky', zh: '天空', en: 'Sky', aliases: ['sun', 'moon', 'star', 'rainbow', 'spring'] },
+  { key: 'kiss', zh: '吻', en: 'Kiss', aliases: ['embrace'] },
+  { key: 'pursuit', zh: '追逐', en: 'Pursuit', aliases: ['chase', 'race'] },
+  { key: 'umbrella', zh: '伞', en: 'Umbrella' },
+  { key: 'lamp', zh: '灯', en: 'Lamp', aliases: ['lantern', 'candle'] },
+  { key: 'waiting', zh: '等待', en: 'Waiting' },
+  { key: 'monastery', zh: '修道院', en: 'Monastery', aliases: ['convent', 'hermitage', 'church', 'mosque', 'temple', 'shrine'] },
+  { key: 'peace', zh: '和平', en: 'Peace', aliases: ['reconciliation'] },
+  { key: 'boon', zh: '恩赐', en: 'Boon', aliases: ['blessing', 'gift'] },
+  { key: 'rescue', zh: '营救', en: 'Rescue', aliases: ['savior', 'deliverance'] },
+  { key: 'tower', zh: '塔', en: 'Tower', aliases: ['turret', 'balcony', 'window'] },
+  { key: 'inheritance', zh: '继承', en: 'Inheritance', aliases: ['legacy', 'heir'] },
+  { key: 'mask', zh: '面具', en: 'Mask', aliases: ['veil', 'disguise'] },
+  { key: 'poet', zh: '诗人', en: 'Poet', aliases: ['writers', 'writer', 'minstrel', 'griot', 'courtesan'] },
+  { key: 'shrine', zh: '神龛', en: 'Shrine', aliases: ['altar', 'incense', 'prayer'] },
+  { key: 'feather', zh: '羽毛', en: 'Feather', aliases: ['bird', 'swan'] },
+  { key: 'fish', zh: '鱼', en: 'Fish', aliases: ['whale'] },
+  { key: 'magic', zh: '魔法', en: 'Magic', aliases: ['sorcery', 'miracle'] },
+  { key: 'resurrection', zh: '复活', en: 'Resurrection', aliases: ['rebirth'] },
+  { key: 'minstrel', zh: '吟游', en: 'Minstrel', aliases: ['bard', 'singer'] },
+  { key: 'farm', zh: '田园', en: 'Farm', aliases: ['field', 'harvest'] },
+  { key: 'examination', zh: '考试', en: 'Examination', aliases: ['exam', 'test', 'trial'] },
+  { key: 'slavery', zh: '奴役', en: 'Slavery', aliases: ['enslavement', 'bondage'] },
+  { key: 'naga', zh: '那伽', en: 'Naga' },
+  { key: 'road', zh: '道路', en: 'Road', aliases: ['path', 'route'] },
+  { key: 'robe', zh: '衣袍', en: 'Robe', aliases: ['clothes', 'dress', 'hat', 'garment'] },
+  { key: 'hairpin', zh: '发簪', en: 'Hairpin', aliases: ['hair', 'comb'] },
+  { key: 'jade', zh: '玉', en: 'Jade' },
+  { key: 'ruins', zh: '废墟', en: 'Ruins', aliases: ['remains', 'excavation'] },
+  { key: 'language', zh: '语言', en: 'Language', aliases: ['translation', 'script'] },
+  { key: 'land', zh: '土地', en: 'Land', aliases: ['homeland', 'territory'] },
+  { key: 'ghost', zh: '鬼魂', en: 'Ghost', aliases: ['spirit', 'apparition'] },
+  { key: 'kingship', zh: '王权', en: 'Kingship', aliases: ['sovereignty'] },
+  { key: 'krishna', zh: '黑天', en: 'Krishna' },
+  { key: 'note', zh: '札记', en: 'Note', aliases: ['diary', 'journal'] },
+  { key: 'counsel', zh: '劝谏', en: 'Counsel', aliases: ['advice', 'wisdom'] },
+  { key: 'transformation', zh: '变形', en: 'Transformation', aliases: ['metamorphosis'] },
+  { key: 'desire', zh: '欲望', en: 'Desire', aliases: ['longing', 'passion'] },
+  { key: 'debt', zh: '债务', en: 'Debt', aliases: ['loan', 'bond'] },
+  { key: 'bride', zh: '新娘', en: 'Bride', aliases: ['bridegroom', 'groom'] },
+  { key: 'choice', zh: '选择', en: 'Choice', aliases: ['decision'] },
+  { key: 'battle', zh: '战斗', en: 'Battle', aliases: ['fight', 'combat'] },
+  { key: 'tears', zh: '眼泪', en: 'Tears', aliases: ['weeping'] },
+  { key: 'wine', zh: '酒', en: 'Wine', aliases: ['cup', 'drink'] },
+  { key: 'ancestors', zh: '祖先', en: 'Ancestors', aliases: ['lineage'] },
+  { key: 'wisdom', zh: '智慧', en: 'Wisdom', aliases: ['knowledge'] },
+  { key: 'statue', zh: '雕像', en: 'Statue', aliases: ['idol', 'sculpture'] },
+  { key: 'butterfly', zh: '蝴蝶', en: 'Butterfly' },
+  { key: 'boar', zh: '野猪', en: 'Boar' },
+  { key: 'courtesan', zh: '歌伎', en: 'Courtesan', aliases: ['hetaira', 'courtesan-poet'] },
+  { key: 'harem', zh: '后宫', en: 'Harem', aliases: ['zenana', 'seraglio'] },
+  { key: 'eunuch', zh: '宦官', en: 'Eunuch' },
+  { key: 'lotus', zh: '莲', en: 'Lotus' },
+  { key: 'oracle', zh: '神谕', en: 'Oracle', aliases: ['divination'] },
+  { key: 'plague', zh: '瘟疫', en: 'Plague', aliases: ['pestilence'] },
+  { key: 'printing', zh: '印刷', en: 'Printing', aliases: ['press', 'book'] },
+  { key: 'railway', zh: '铁路', en: 'Railway', aliases: ['train', 'station'] },
+  { key: 'photography', zh: '摄影', en: 'Photography', aliases: ['photograph', 'camera'] },
+  { key: 'archive', zh: '档案', en: 'Archive', aliases: ['record', 'document'] },
+];
+
+export const motifLabels: Record<string, { zh: string; en: string }> = Object.fromEntries(
+  motifRegistry.map(({ key, zh, en }) => [key, { zh, en }]),
+);
+
+const motifAliasIndex = new Map<string, MotifEntry>();
+const normalizeMotif = (value: string) => value.toLowerCase().trim().replace(/[_\s]+/g, '-');
+for (const entry of motifRegistry) {
+  motifAliasIndex.set(normalizeMotif(entry.key), entry);
+  for (const alias of entry.aliases || []) {
+    const key = normalizeMotif(alias);
+    if (!motifAliasIndex.has(key)) motifAliasIndex.set(key, entry);
+  }
+}
+
+export function getMotifEntry(raw: string): MotifEntry | undefined {
+  return motifAliasIndex.get(normalizeMotif(raw));
+}
+
+export function getMotifLabel(raw: string, lang: 'zh' | 'en'): string {
+  const entry = getMotifEntry(raw);
+  if (entry) return entry[lang];
+  const translated = fallbackZh[normalizeMotif(raw)];
+  if (!translated) return '';
+  if (lang === 'zh') return translated;
+  return raw
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 export function getCollection(door: DoorKey, key: string): Collection | undefined {

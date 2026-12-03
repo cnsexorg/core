@@ -23,12 +23,19 @@ const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
           <a href={`${prefix || ''}/about/`}>{navLabel('关于', 'About')}</a>
           <a href={`https://cnsex.org${prefix || '/'}`}>{navLabel('主站', 'Main')}</a>
         </>
+      ) : site.kind === 'images' ? (
+        <>
+          <a href={`https://cnsex.org${prefix || '/'}about/`}>{navLabel('关于', 'About')}</a>
+          <a href={`https://cnsex.org${prefix || '/'}credits/`}>{navLabel('来源与版权', 'Credits')}</a>
+        </>
       ) : (
         <>
           <a href={`${prefix || ''}/about/`}>{navLabel('关于', 'About')}</a>
           <a href={`${prefix || ''}/credits/`}>{navLabel('来源与版权', 'Credits')}</a>
         </>
       )}
+      <a href={`https://cnsex.org${prefix || ''}/standards/`}>{navLabel('标准', 'Standards')}</a>
+      <a href={`https://cnsex.org${prefix || ''}/corrections/`}>{navLabel('更正', 'Corrections')}</a>
       <a href={`https://images.cnsex.org${prefix || '/'}`}>{navLabel('图像库', 'Images')}</a>
     </div>
   </div>

@@ -1,5 +1,5 @@
 ---
-import { getImageById } from '../content';
+import { getImageById, imageAlt, imageCandidates } from '../content';
 
 interface Props {
   id: string;
@@ -10,30 +10,31 @@ interface Props {
 
 const { id, lang = 'zh', caption, priority = false } = Astro.props;
 const image = getImageById(id);
-const file = (key: string) => image?.files[key] || '';
-const src = file('960-webp') || file('960-avif') || file('480-webp') || file('480-avif');
-const avifSet = [file('480-avif'), file('960-avif')].filter(Boolean);
-const webpSet = [file('480-webp'), file('960-webp')].filter(Boolean);
-const alt = image ? (lang === 'en' ? image.alt_en : image.alt_zh) : '';
-const label = caption || (lang === 'zh' && image?.title_zh ? image.title_zh : image?.title) || '';
+const avif = image ? imageCandidates(image, 'avif') : [];
+const webp = image ? imageCandidates(image, 'webp') : [];
+const src = webp.at(-1)?.file || avif.at(-1)?.file || '';
+const srcset = (candidates: typeof webp) =>
+  candidates.map((item) => `https://images.cnsex.org/${item.file} ${item.width}w`).join(', ');
+const alt = image ? imageAlt(image, lang) : '';
+const label = caption || (lang === 'zh' ? image?.title_zh || '图像档案' : image?.title) || '';
 const credit = image?.credit || '';
 ---
 
 {image && src && (
-  <figure>
+  <figure class:list={['image-figure', image.width < 480 && 'image-figure-lowres']}>
     <a class="image-link" href={`https://images.cnsex.org${lang === 'en' ? '/en' : ''}/image/${id}/`} target="_blank" rel="noopener">
     <picture>
-      {avifSet.length > 0 && (
+      {avif.length > 0 && (
         <source
           type="image/avif"
-          srcset={avifSet.map((item, index) => `https://images.cnsex.org/${item} ${index === 0 ? 480 : 960}w`).join(', ')}
+          srcset={srcset(avif)}
           sizes="(max-width: 720px) 92vw, 68ch"
         />
       )}
-      {webpSet.length > 0 && (
+      {webp.length > 0 && (
         <source
           type="image/webp"
-          srcset={webpSet.map((item, index) => `https://images.cnsex.org/${item} ${index === 0 ? 480 : 960}w`).join(', ')}
+          srcset={srcset(webp)}
           sizes="(max-width: 720px) 92vw, 68ch"
         />
       )}
@@ -49,10 +50,13 @@ const credit = image?.credit || '';
       />
     </picture>
     </a>
-    {(label || credit) && (
+    {(label || credit || image.width < 480) && (
       <figcaption>
         {label}
         {credit && <span>{credit}</span>}
+        {image.width < 480 && (
+          <span class="image-quality">{lang === 'en' ? 'Low-resolution archive image' : '低分辨率档案图'}</span>
+        )}
       </figcaption>
     )}
   </figure>

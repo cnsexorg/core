@@ -21,9 +21,10 @@ const rows = stories.flatMap((story) =>
 const deduped = Array.from(
   new Map(rows.map((row) => [`${row.citation}|${row.url}`, row])).values(),
 ).sort((a, b) => Number(b.primary) - Number(a.primary) || a.citation.localeCompare(b.citation, 'zh'));
+const initialRows = deduped.slice(0, 24);
 const groups = regions.map((region) => ({
   region,
-  rows: deduped.filter((row) => row.story.culture === region.key),
+  rows: initialRows.filter((row) => row.story.culture === region.key),
 })).filter((group) => group.rows.length > 0);
 const coreLinks = [
   { zh: 'UNESCO 非物质文化遗产名录', en: 'UNESCO Intangible Cultural Heritage', url: 'https://ich.unesco.org/en/lists' },
@@ -70,6 +71,17 @@ const intro = lang === 'en'
       <span id="source-count">{deduped.length} {lang === 'en' ? 'entries' : '条'}</span>
     </div>
 
+    <p class="source-summary">
+      {lang === 'en'
+        ? `Showing the first ${initialRows.length} of ${deduped.length}. The full index loads only when you search or open more.`
+        : `先显示 ${deduped.length} 条中的前 ${initialRows.length} 条；完整索引在筛选或展开时再加载。`}
+    </p>
+
+    <div id="source-more-list" class="source-more-list"></div>
+    <button type="button" id="source-load" class="filter-download" data-total={deduped.length}>
+      {lang === 'en' ? 'Load the full source library' : '展开完整来源库'}
+    </button>
+
     {groups.map((group) => (
       <details class="source-group" open>
         <summary>
@@ -95,22 +107,90 @@ const intro = lang === 'en'
   <script>
     const input = document.getElementById('source-search') as HTMLInputElement | null;
     const count = document.getElementById('source-count');
-    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-search]'));
+    const loadButton = document.getElementById('source-load') as HTMLButtonElement | null;
+    const moreList = document.getElementById('source-more-list');
+    const details = Array.from(document.querySelectorAll<HTMLDetailsElement>('.source-group'));
+    const initialItems = Array.from(document.querySelectorAll<HTMLElement>('[data-search]'));
     const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
+    const prefix = uiLang === 'en' ? '/en' : '';
+    let allRows: any[] | null = null;
+    let loading: Promise<void> | null = null;
+
+    function itemFor(row: any) {
+      const li = document.createElement('li');
+      li.dataset.search = row.search;
+      if (row.primary) {
+        const badge = document.createElement('span');
+        badge.className = 'source-primary';
+        badge.textContent = uiLang === 'en' ? 'Primary' : '一手';
+        li.append(badge);
+      }
+      if (row.url) {
+        const link = document.createElement('a');
+        link.href = row.url;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = row.citation;
+        li.append(link);
+      } else {
+        li.append(document.createTextNode(row.citation));
+      }
+      if (row.note) {
+        const note = document.createElement('span');
+        note.className = 'source-note';
+        note.textContent = row.note;
+        li.append(note);
+      }
+      const story = document.createElement('a');
+      story.className = 'source-story';
+      story.href = row.storyUrl;
+      story.textContent = row.story;
+      li.append(story);
+      return li;
+    }
+
+    function render(rows: any[]) {
+      if (!moreList) return;
+      moreList.replaceChildren();
+      const list = document.createElement('ol');
+      list.className = 'source-list';
+      for (const row of rows) list.append(itemFor(row));
+      moreList.append(list);
+      for (const group of details) group.hidden = true;
+      if (loadButton) loadButton.hidden = true;
+      if (count) count.textContent = uiLang === 'en' ? `${rows.length} entries` : `${rows.length} 条`;
+    }
+
+    async function ensureAll() {
+      if (allRows) return;
+      if (!loading) {
+        loading = fetch(`${prefix}/library-index.json`)
+          .then((response) => response.json())
+          .then((data) => { allRows = data.sources || []; })
+          .catch(() => { allRows = []; });
+      }
+      await loading;
+    }
+
+    loadButton?.addEventListener('click', async () => {
+      await ensureAll();
+      render(allRows || []);
+    });
+
     if (input) {
-      input.addEventListener('input', () => {
+      input.addEventListener('input', async () => {
         const query = input.value.trim().toLowerCase();
-        let visible = 0;
-        for (const item of items) {
-          const match = !query || (item.dataset.search || '').includes(query);
-          item.hidden = !match;
-          if (match) visible += 1;
+        if (!query) {
+          for (const item of initialItems) item.hidden = false;
+          for (const group of details) group.hidden = false;
+          if (moreList) moreList.replaceChildren();
+          if (loadButton) loadButton.hidden = false;
+          if (count) count.textContent = uiLang === 'en' ? `${loadButton?.dataset.total || initialItems.length} entries` : `${loadButton?.dataset.total || initialItems.length} 条`;
+          return;
         }
-        if (count) {
-          count.textContent = uiLang === 'en'
-            ? `${visible} ${visible === 1 ? 'entry' : 'entries'}`
-            : `${visible} 条`;
-        }
+        await ensureAll();
+        const rows = (allRows || []).filter((row) => row.search.includes(query));
+        render(rows);
       });
     }
   </script>

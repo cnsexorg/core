@@ -1,11 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
-import site from 'virtual:shan-you-mu/site';
-import { getCollectionName, readAllStories, storyTitle } from '../content';
-import { doors, getRegion, regions } from '../taxonomy';
+import { buildSearchIndex } from '../search';
+import { doors, regions } from '../taxonomy';
 
 const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
-const prefix = lang === 'en' ? '/en' : '';
+const items = buildSearchIndex(lang);
+const initialItems = items.slice(0, 24);
+const initialQuery = Astro.url.searchParams.get('q') ?? '';
 const eraLabels = {
   ancient: { zh: '古代', en: 'Ancient' },
   medieval: { zh: '中世纪', en: 'Medieval' },
@@ -13,35 +14,16 @@ const eraLabels = {
   modern: { zh: '现代', en: 'Modern' },
   contemporary: { zh: '当代', en: 'Contemporary' },
 };
-const plain = (text: string) => text.replace(/[#>*_`\[\]()~-]/g, ' ').replace(/\s+/g, ' ').trim();
-const items = readAllStories()
-  .filter((story) => story.status === 'published')
-  .map((story) => {
-    const region = getRegion(story.culture);
-    return {
-      slug: story.slug,
-      title: storyTitle(story, lang),
-      titleZh: story.title_zh,
-      titleEn: story.title_en,
-      url: `https://${doors[story.door].domain}${prefix}/stories/${story.slug}/`,
-      door: story.door,
-      doorName: lang === 'en' ? doors[story.door].nameEn : doors[story.door].nameZh,
-      collection: getCollectionName(story.door, story.collection, lang),
-      region: story.culture,
-      regionName: region ? (lang === 'en' ? region.nameEn : region.nameZh) : story.culture,
-      era: story.era,
-      eraName: eraLabels[story.era]?.[lang] ?? story.era,
-      year: story.year_label,
-      place: story.place,
-      text: `${story.title_zh} ${story.title_en} ${plain(story.bodyZh)} ${plain(story.bodyEn)}`.toLowerCase(),
-    };
-  })
-  .sort((a, b) => a.title.localeCompare(b.title, lang === 'en' ? 'en' : 'zh-CN'));
-const json = JSON.stringify(items).replace(/</g, '\\u003c');
-const initialQuery = Astro.url.searchParams.get('q') ?? '';
 ---
 
-<Base title={lang === 'en' ? 'Search' : '搜索'} lang={lang} description={lang === 'en' ? 'Search all 258 stories across the four doors by title, place, region, or phrase.' : '在四道门、258 篇故事中按标题、地点、地域或正文短语检索。'}>
+<Base
+  title={lang === 'en' ? 'Search' : '搜索'}
+  lang={lang}
+  noindex
+  description={lang === 'en'
+    ? `Search all ${items.length} stories across the four doors by title, place, region, or phrase.`
+    : `在四道门、${items.length} 篇故事中按标题、地点、地域或正文短语检索。`}
+>
   <section class="wrap section search-page">
     <p class="eyebrow">{lang === 'en' ? 'Search the whole archive' : '搜索全站'}</p>
     <h1>{lang === 'en' ? 'Find a story' : '找一篇故事'}</h1>
@@ -90,14 +72,19 @@ const initialQuery = Astro.url.searchParams.get('q') ?? '';
       <button type="button" class="button-quiet" id="search-reset">{lang === 'en' ? 'Reset' : '重置'}</button>
     </div>
 
+    <p class="search-hint" id="search-hint">
+      {lang === 'en'
+        ? `Showing the first ${initialItems.length}. Type a keyword or use a filter to search all ${items.length}.`
+        : `先显示前 ${initialItems.length} 篇；输入关键词或使用筛选，检索全部 ${items.length} 篇。`}
+    </p>
+
     <ul class="search-results search-results-full" id="search-results">
-      {items.map((item) => (
+      {initialItems.map((item) => (
         <li
           data-slug={item.slug}
           data-door={item.door}
           data-region={item.region}
           data-era={item.era}
-          data-text={item.text}
         >
           <a href={item.url}>
             <strong>{item.title}</strong>
@@ -106,71 +93,225 @@ const initialQuery = Astro.url.searchParams.get('q') ?? '';
         </li>
       ))}
     </ul>
+
+    <div class="search-more">
+      <button type="button" class="button-quiet" id="search-more" hidden>
+        {lang === 'en' ? 'Show more' : '再看一些'}
+      </button>
+    </div>
+
     <p class="empty" id="search-empty" hidden>
       {lang === 'en' ? 'No story matches those filters yet.' : '暂时没有同时符合这些条件的故事。'}
     </p>
-
-    <script type="application/json" id="search-data" set:html={json}></script>
-    <script>
-      const input = document.getElementById('story-search') as HTMLInputElement | null;
-      const doorSelect = document.getElementById('search-door') as HTMLSelectElement | null;
-      const regionSelect = document.getElementById('search-region') as HTMLSelectElement | null;
-      const eraSelect = document.getElementById('search-era') as HTMLSelectElement | null;
-      const results = document.getElementById('search-results');
-      const empty = document.getElementById('search-empty');
-      const count = document.getElementById('search-count');
-      const reset = document.getElementById('search-reset');
-      const items = Array.from(document.querySelectorAll<HTMLElement>('#search-results > li'));
-      const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
-      const initial = new URLSearchParams(location.search).get('q') || '';
-
-      function apply() {
-        const query = (input?.value || '').trim().toLowerCase();
-        const door = doorSelect?.value || '';
-        const region = regionSelect?.value || '';
-        const era = eraSelect?.value || '';
-        let visible = 0;
-        for (const item of items) {
-          const text = item.dataset.text || '';
-          const match = (!query || text.includes(query))
-            && (!door || item.dataset.door === door)
-            && (!region || item.dataset.region === region)
-            && (!era || item.dataset.era === era);
-          item.hidden = !match;
-          if (match) visible += 1;
-        }
-        if (empty) empty.hidden = visible !== 0;
-        if (count) {
-          count.textContent = uiLang === 'en'
-            ? `${visible} ${visible === 1 ? 'story' : 'stories'}`
-            : `${visible} 篇故事`;
-        }
-        const params = new URLSearchParams();
-        if (query) params.set('q', query);
-        if (door) params.set('door', door);
-        if (region) params.set('region', region);
-        if (era) params.set('era', era);
-        history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}`);
-      }
-
-      if (input && initial) input.value = initial;
-      for (const control of [input, doorSelect, regionSelect, eraSelect]) {
-        control?.addEventListener('input', apply);
-        control?.addEventListener('change', apply);
-      }
-      reset?.addEventListener('click', () => {
-        if (input) input.value = '';
-        if (doorSelect) doorSelect.value = '';
-        if (regionSelect) regionSelect.value = '';
-        if (eraSelect) eraSelect.value = '';
-        apply();
-        input?.focus();
-      });
-      const params = new URLSearchParams(location.search);
-      if (doorSelect && params.get('door')) doorSelect.value = params.get('door') || '';
-      if (regionSelect && params.get('region')) regionSelect.value = params.get('region') || '';
-      if (eraSelect && params.get('era')) eraSelect.value = params.get('era') || '';
-      apply();
-    </script>
   </section>
+
+  <script>
+    type SearchItem = {
+      slug: string;
+      title: string;
+      url: string;
+      door: string;
+      doorName: string;
+      collection: string;
+      region: string;
+      regionName: string;
+      era: string;
+      eraName: string;
+      year: string;
+      place: string;
+      summary: string;
+      text: string;
+    };
+
+    const input = document.getElementById('story-search') as HTMLInputElement | null;
+    const doorSelect = document.getElementById('search-door') as HTMLSelectElement | null;
+    const regionSelect = document.getElementById('search-region') as HTMLSelectElement | null;
+    const eraSelect = document.getElementById('search-era') as HTMLSelectElement | null;
+    const results = document.getElementById('search-results');
+    const empty = document.getElementById('search-empty');
+    const count = document.getElementById('search-count');
+    const hint = document.getElementById('search-hint');
+    const reset = document.getElementById('search-reset');
+    const more = document.getElementById('search-more') as HTMLButtonElement | null;
+    const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
+    const pageSize = 24;
+    const indexUrl = uiLang === 'en' ? '/en/search-index.json' : '/search-index.json';
+    let all: SearchItem[] | null = null;
+    let dataPromise: Promise<SearchItem[]> | null = null;
+    let shown = 0;
+
+    const params = new URLSearchParams(location.search);
+    if (doorSelect && params.get('door')) doorSelect.value = params.get('door') || '';
+    if (regionSelect && params.get('region')) regionSelect.value = params.get('region') || '';
+    if (eraSelect && params.get('era')) eraSelect.value = params.get('era') || '';
+
+    function ensureData(): Promise<SearchItem[]> {
+      if (all) return Promise.resolve(all);
+      if (dataPromise) return dataPromise;
+      dataPromise = fetch(indexUrl, { headers: { accept: 'application/json' } })
+        .then((response) => response.ok ? response.json() : Promise.reject(new Error(String(response.status))))
+        .then((data) => {
+          all = Array.isArray(data) ? data : [];
+          return all;
+        })
+        .catch(() => {
+          if (hint) hint.textContent = uiLang === 'en'
+            ? 'The full index could not be loaded. The first results are still available.'
+            : '完整索引暂时无法加载；前几条结果仍然可用。';
+          return [] as SearchItem[];
+        });
+      return dataPromise;
+    }
+
+    function currentFilters() {
+      return {
+        query: (input?.value || '').trim().toLowerCase(),
+        door: doorSelect?.value || '',
+        region: regionSelect?.value || '',
+        era: eraSelect?.value || '',
+      };
+    }
+
+    function matches(item: SearchItem, filters: ReturnType<typeof currentFilters>) {
+      return (!filters.query || item.text.includes(filters.query))
+        && (!filters.door || item.door === filters.door)
+        && (!filters.region || item.region === filters.region)
+        && (!filters.era || item.era === filters.era);
+    }
+
+    function rank(item: SearchItem, query: string) {
+      if (!query) return 0;
+      const title = item.title.toLowerCase();
+      if (title === query) return 3;
+      if (title.startsWith(query)) return 2;
+      if (title.includes(query)) return 1;
+      return 0;
+    }
+
+    function search(data: SearchItem[], filters: ReturnType<typeof currentFilters>) {
+      return data
+        .filter((item) => matches(item, filters))
+        .sort((a, b) => rank(b, filters.query) - rank(a, filters.query));
+    }
+
+    function renderCard(item: SearchItem): HTMLLIElement {
+      const li = document.createElement('li');
+      li.dataset.slug = item.slug;
+      li.dataset.door = item.door;
+      li.dataset.region = item.region;
+      li.dataset.era = item.era;
+      const link = document.createElement('a');
+      link.href = item.url;
+      const title = document.createElement('strong');
+      title.textContent = item.title;
+      const meta = document.createElement('span');
+      meta.textContent = `${item.doorName} / ${item.collection} · ${item.year || item.eraName} · ${item.regionName}`;
+      link.append(title, meta);
+      li.append(link);
+      return li;
+    }
+
+    function updateUrl(filters: ReturnType<typeof currentFilters>) {
+      const next = new URLSearchParams();
+      if (filters.query) next.set('q', filters.query);
+      if (filters.door) next.set('door', filters.door);
+      if (filters.region) next.set('region', filters.region);
+      if (filters.era) next.set('era', filters.era);
+      history.replaceState(null, '', `${location.pathname}${next.toString() ? `?${next}` : ''}`);
+    }
+
+    function paint() {
+      if (!all || !results) return;
+      const filters = currentFilters();
+      const filtered = search(all, filters);
+      results.replaceChildren();
+      const next = filtered.slice(0, pageSize);
+      for (const item of next) results.append(renderCard(item));
+      shown = next.length;
+      if (empty) empty.hidden = filtered.length !== 0;
+      if (count) {
+        count.textContent = uiLang === 'en'
+          ? `${filtered.length} ${filtered.length === 1 ? 'story' : 'stories'}`
+          : `${filtered.length} 篇故事`;
+      }
+      if (hint) {
+        hint.textContent = filtered.length === 0
+          ? (uiLang === 'en' ? 'No story matches those filters yet.' : '暂时没有同时符合这些条件的故事。')
+          : (uiLang === 'en'
+            ? `Showing ${shown} of ${filtered.length}. Refine the keyword or filters to narrow the list.`
+            : `显示 ${shown} / ${filtered.length} 篇；继续输入或调整筛选可缩小范围。`);
+      }
+      if (more) more.hidden = shown >= filtered.length;
+      updateUrl(filters);
+    }
+
+    function apply(reset = true) {
+      if (!all) {
+        void ensureData().then(() => paint());
+        return;
+      }
+      if (reset) shown = 0;
+      paint();
+    }
+
+    let debounce = 0;
+    const schedule = () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(() => apply(), 140);
+    };
+    for (const control of [input, doorSelect, regionSelect, eraSelect]) {
+      control?.addEventListener('input', schedule);
+      control?.addEventListener('change', schedule);
+    }
+    more?.addEventListener('click', async () => {
+      const filters = currentFilters();
+      const data = await ensureData();
+      if (!results) return;
+      const filtered = search(data, filters);
+      const next = filtered.slice(shown, shown + pageSize);
+      for (const item of next) results.append(renderCard(item));
+      shown += next.length;
+      if (more) more.hidden = shown >= filtered.length;
+      if (hint) {
+        hint.textContent = uiLang === 'en'
+          ? `Showing ${shown} of ${filtered.length}.`
+          : `显示 ${shown} / ${filtered.length} 篇。`;
+      }
+    });
+    reset?.addEventListener('click', () => {
+      if (input) input.value = '';
+      if (doorSelect) doorSelect.value = '';
+      if (regionSelect) regionSelect.value = '';
+      if (eraSelect) eraSelect.value = '';
+      shown = 0;
+      void ensureData().then(() => paint());
+      input?.focus();
+    });
+
+    if (input && params.get('q')) input.value = params.get('q') || '';
+    const hasInitialFilter = Boolean(
+      (input?.value || '').trim()
+      || doorSelect?.value
+      || regionSelect?.value
+      || eraSelect?.value,
+    );
+    if (hasInitialFilter) {
+      void ensureData().then(() => paint());
+    }
+  </script>
+
+  <style>
+    .search-hint {
+      margin: 0 0 1.2rem;
+      color: var(--ink-soft);
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      line-height: 1.6;
+    }
+    .search-more {
+      display: flex;
+      justify-content: center;
+      padding: 1.2rem 0 2rem;
+    }
+  </style>
 </Base>

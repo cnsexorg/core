@@ -4,6 +4,7 @@ export { doors, collectionsByDoor, allCollections, regions, eras, seriesLabels, 
 export type { Collection, Region } from './taxonomy';
 export { storyMetaSchema, imageSchema, validateStoryMeta } from './schema';
 export type { StoryMeta, ImageMeta } from './schema';
+export { imageCandidates, type ImageCandidate } from './content';
 export {
   getRegionEssays,
   getRegionEssay,
@@ -24,5 +25,17 @@ export {
   getMethod,
   getSourcePacks,
   getSourcePack,
+  getStandards,
+  getCorrections,
 } from './editorial';
-export type { EditorialEntry, EditorialLink, RegionEssay, CollectionEssay, MethodEssay } from './editorial';
+export type {
+  EditorialEntry,
+  EditorialLink,
+  RegionEssay,
+  CollectionEssay,
+  MethodEssay,
+  StandardsDoc,
+  StandardsSection,
+  CorrectionsDoc,
+  CorrectionEntry,
+} from './editorial';

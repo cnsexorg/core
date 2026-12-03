@@ -80,6 +80,10 @@ export default function shanYouMu(options) {
           add('/en/source-packs/[pack]', 'source-pack');
           add('/method', 'method');
           add('/en/method', 'method');
+          add('/standards', 'standards');
+          add('/en/standards', 'standards');
+          add('/corrections', 'corrections');
+          add('/en/corrections', 'corrections');
           add('/sources', 'sources');
           add('/en/sources', 'sources');
           add('/map', 'map');
@@ -88,6 +92,10 @@ export default function shanYouMu(options) {
           add('/en/timeline', 'timeline');
           add('/search', 'search');
           add('/en/search', 'search');
+          add('/search-index.json', 'search-index.json.ts');
+          add('/en/search-index.json', 'search-index.json.ts');
+          add('/library-index.json', 'library-index.json.ts');
+          add('/en/library-index.json', 'library-index.json.ts');
           add('/about', 'about');
           add('/en/about', 'about');
           add('/credits', 'credits');
@@ -119,6 +127,10 @@ export default function shanYouMu(options) {
           add('/en/about', 'about');
           add('/search', 'search');
           add('/en/search', 'search');
+          add('/search-index.json', 'search-index.json.ts');
+          add('/en/search-index.json', 'search-index.json.ts');
+          add('/library-index.json', 'library-index.json.ts');
+          add('/en/library-index.json', 'library-index.json.ts');
           add('/sitemap.xml', 'sitemap.xml.ts');
           add('/rss.xml', 'rss.xml.ts');
           add('/robots.txt', 'robots.txt.ts');

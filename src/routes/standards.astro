@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import { getStandards } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const doc = getStandards();
+const title = lang === 'en' ? doc.titleEn : doc.titleZh;
+const intro = lang === 'en' ? doc.introEn : doc.introZh;
+const updated = lang === 'en' ? doc.updatedEn : doc.updatedZh;
+---
+
+<Base title={title} lang={lang}>
+  <section class="wrap section editorial-hero">
+    <p class="eyebrow">{lang === 'en' ? 'Standards' : '编辑标准'}</p>
+    <h1>{title}</h1>
+    <p class="hero-copy">{intro}</p>
+    {updated && <p class="source-summary">{lang === 'en' ? `Updated ${updated}` : `更新于 ${updated}`}</p>}
+  </section>
+
+  <section class="wrap section" style="max-width: 54rem;">
+    <div class="story-body">
+      {doc.sections.map((section) => (
+        <section>
+          <h2>{lang === 'en' ? section.titleEn : section.titleZh}</h2>
+          {(lang === 'en' ? section.bodyEn : section.bodyZh).map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </section>
+      ))}
+    </div>
+    <p style="margin-top: 2.5rem; font-family: var(--sans); font-size: 0.78rem;">
+      <a href={`${prefix}/method/`}>{lang === 'en' ? 'Method' : '方法'} →</a>
+      {' · '}
+      <a href={`${prefix}/corrections/`}>{lang === 'en' ? 'Corrections' : '更正记录'} →</a>
+    </p>
+  </section>
+</Base>

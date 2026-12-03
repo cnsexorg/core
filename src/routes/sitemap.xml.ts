@@ -28,7 +28,8 @@ export const GET: APIRoute = () => {
     for (const path of [
       '/', '/reading/', '/paths/', '/regions/', '/motifs/', '/objects/', '/archive/',
       '/performance/', '/contemporary/', '/series/', '/source-packs/', '/method/',
-      '/sources/', '/map/', '/timeline/', '/search/', '/about/', '/credits/',
+      '/standards/', '/corrections/',
+      '/sources/', '/map/', '/timeline/', '/about/', '/credits/',
     ]) add(path);
     for (const region of getRegionEssays()) add(`/regions/${region.key}/`);
     for (const path of getPaths()) add(`/paths/${path.slug}/`);
@@ -42,7 +43,7 @@ export const GET: APIRoute = () => {
       add(`/series/${series}/`);
     }
   } else if (site.kind === 'door') {
-    for (const path of ['/', '/collections/', '/regions/', '/stories/', '/about/', '/search/']) add(path);
+    for (const path of ['/', '/collections/', '/regions/', '/stories/', '/about/']) add(path);
     for (const collection of allCollections.filter((item) => item.door === site.door)) {
       add(`/collections/${collection.key}/`);
     }

@@ -47,5 +47,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: coverage-v1
-          path: poignant-love-stories/reports/
-          if-no-files-found: ignore
+          path: reports/
+          if-no-files-found: error

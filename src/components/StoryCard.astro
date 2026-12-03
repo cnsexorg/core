@@ -1,6 +1,6 @@
 ---
 import type { Story } from '../content';
-import { getCollectionName, storyTitle } from '../content';
+import { getCollectionName, storyPlace, storyTitle, storyYear } from '../content';
 import { doors, getRegion } from '../taxonomy';
 
 interface Props {
@@ -14,18 +14,12 @@ const href = `https://${doors[story.door].domain}${prefix}/stories/${story.slug}
 const collection = getCollectionName(story.door, story.collection, lang);
 const region = getRegion(story.culture);
 const regionName = region ? (lang === 'en' ? region.nameEn : region.nameZh) : story.culture;
-const eraLabel = {
-  ancient: 'Ancient',
-  medieval: 'Medieval',
-  'early-modern': 'Early Modern',
-  modern: 'Modern',
-  contemporary: 'Contemporary',
-}[story.era] || '';
-const yearEn = /^[\x00-\x7F]+$/.test(story.year_label) ? story.year_label : '';
+const year = storyYear(story, lang);
+const place = storyPlace(story, lang);
 const doorName = lang === 'en' ? doors[story.door].nameEn : doors[story.door].nameZh;
 const meta = lang === 'en'
-  ? [collection, yearEn || eraLabel, regionName].filter(Boolean).join(' · ')
-  : [collection, story.year_label, story.place].filter(Boolean).join(' · ');
+  ? [collection, year, place, regionName].filter((part, index, parts) => part && !parts.slice(0, index).some((other) => other.includes(part))).join(' · ')
+  : [collection, year, place, regionName].filter((part, index, parts) => part && !parts.slice(0, index).some((other) => other.includes(part))).join(' · ');
 ---
 
 <a
@@ -34,7 +28,7 @@ const meta = lang === 'en'
   data-collection={story.collection}
   data-era={story.era}
   data-culture={story.culture}
-  data-search={`${story.title_zh} ${story.title_en} ${story.place} ${meta}`.toLowerCase()}
+  data-search={`${story.title_zh} ${story.title_en} ${story.place} ${story.place_en} ${meta}`.toLowerCase()}
 >
   <h3>{storyTitle(story, lang)}</h3>
   <div class="meta">

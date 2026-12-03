@@ -40,6 +40,43 @@ export type MethodEssay = {
   updatedEn?: string;
 };
 
+export type StandardsSection = {
+  titleZh: string;
+  titleEn: string;
+  bodyZh: string[];
+  bodyEn: string[];
+};
+
+export type StandardsDoc = {
+  titleZh: string;
+  titleEn: string;
+  updatedZh: string;
+  updatedEn: string;
+  introZh: string;
+  introEn: string;
+  sections: StandardsSection[];
+};
+
+export type CorrectionEntry = {
+  date: string;
+  storyRef: string;
+  storyTitleZh: string;
+  storyTitleEn: string;
+  field: string;
+  before: string;
+  after: string;
+  reasonZh: string;
+  reasonEn: string;
+};
+
+export type CorrectionsDoc = {
+  titleZh: string;
+  titleEn: string;
+  introZh: string;
+  introEn: string;
+  entries: CorrectionEntry[];
+};
+
 const requireFromSite = createRequire(path.join(process.cwd(), 'package.json'));
 
 function contentRoot(): string {
@@ -143,4 +180,26 @@ export function getSourcePacks(): EditorialEntry[] {
 
 export function getSourcePack(slug: string): EditorialEntry | undefined {
   return getSourcePacks().find((entry) => entry.slug === slug);
+}
+
+export function getStandards(): StandardsDoc {
+  return readJson<StandardsDoc>('standards.json', {
+    titleZh: '编辑标准',
+    titleEn: 'Editorial standards',
+    updatedZh: '',
+    updatedEn: '',
+    introZh: '',
+    introEn: '',
+    sections: [],
+  });
+}
+
+export function getCorrections(): CorrectionsDoc {
+  return readJson<CorrectionsDoc>('corrections.json', {
+    titleZh: '更正记录',
+    titleEn: 'Corrections',
+    introZh: '',
+    introEn: '',
+    entries: [],
+  });
 }

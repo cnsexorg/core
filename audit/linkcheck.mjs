@@ -4,7 +4,8 @@ import { startServer } from './server.mjs';
 
 const args = process.argv.slice(2);
 const dist = path.resolve(args.find((a) => a.startsWith('--dist='))?.split('=')[1] || 'dist');
-const externalLimit = Number(args.find((a) => a.startsWith('--external-limit='))?.split('=')[1] || 0);
+const externalLimitArg = args.find((a) => a.startsWith('--external-limit='))?.split('=')[1] || '0';
+const externalLimit = externalLimitArg === 'all' ? Infinity : Number(externalLimitArg);
 const site = args.find((a) => a.startsWith('--site='))?.split('=')[1] || 'site';
 const outDir = path.resolve(args.find((a) => a.startsWith('--out='))?.split('=').slice(1).join('=') || 'audit-artifacts');
 const siteHosts = {
@@ -96,27 +97,32 @@ if (externalLimit > 0) {
       let status = 0;
       let note = '';
       for (let attempt = 1; attempt <= 2; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
         try {
-          const res = await fetch(url, {
-            method: 'HEAD',
+          const request = (method) => fetch(url, {
+            method,
             redirect: 'follow',
-            signal: AbortSignal.timeout(15000),
+            signal: controller.signal,
             headers: { 'user-agent': 'Mozilla/5.0 shan-you-mu-linkcheck/1.0' },
           });
+          const res = await Promise.race([
+            request('HEAD'),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('hard-timeout')), 16000)),
+          ]);
           status = res.status;
           if (status === 405 || status === 403) {
-            const get = await fetch(url, {
-              method: 'GET',
-              redirect: 'follow',
-              signal: AbortSignal.timeout(15000),
-              headers: { 'user-agent': 'Mozilla/5.0 shan-you-mu-linkcheck/1.0' },
-            });
+            const get = await request('GET');
             status = get.status;
           }
           break;
         } catch (error) {
-          note = error.name === 'TimeoutError' ? 'timeout' : error.message.slice(0, 80);
+          note = error.name === 'AbortError' || error.name === 'TimeoutError'
+            ? 'timeout'
+            : error.message.slice(0, 80);
           await new Promise((r) => setTimeout(r, 500 * attempt));
+        } finally {
+          clearTimeout(timer);
         }
       }
       externalResults.push({ url, status, note });

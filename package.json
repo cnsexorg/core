@@ -7,7 +7,10 @@
     ".": "./src/index.ts",
     "./integration": "./integration.mjs",
     "./schema": "./src/schema.ts",
-    "./styles/global.css": "./src/styles/global.css"
+    "./styles/global.css": "./src/styles/global.css",
+    "./components/Header.astro": "./src/components/Header.astro",
+    "./components/Footer.astro": "./src/components/Footer.astro",
+    "./layouts/Base.astro": "./src/layouts/Base.astro"
   },
   "dependencies": {
     "marked": "^16.4.1",
@@ -21,12 +24,15 @@
   },
   "scripts": {
     "quality": "node scripts/quality-check.mjs --strict",
-    "audit": "node audit/run.mjs"
+    "audit": "node audit/run.mjs",
+    "audit:search": "node audit/search-check.mjs --dist=../main/dist",
+    "audit:external": "node audit/external-links.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "chrome-launcher": "^1.2.3",
     "lighthouse": "^13.6.0",
-    "playwright": "^1.65.2"
+    "playwright": "^1.65.2",
+    "sharp": "^0.34.5"
   }
 }

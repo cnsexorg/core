@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
 import { imageSchema, validateStoryMeta, type ImageMeta, type StoryMeta } from './schema';
-import { doors, getCollection } from './taxonomy';
+import { doors, eras, getCollection, getRegion } from './taxonomy';
 import type { SiteConfig } from './site';
 import type { DoorKey, Language } from './types';
 
@@ -131,12 +131,14 @@ export function storyTitle(story: Story, lang: Language): string {
 }
 
 export function storyDescription(story: Story, lang: Language, max = 160): string {
+  const editorial = (lang === 'en' ? story.summary_en : story.summary_zh).trim();
   const body = lang === 'en' ? story.bodyEn : story.bodyZh;
-  const paragraph =
+  const paragraph = editorial || (
     body
       .split(/\n\s*\n/)
       .map((block) => block.trim())
-      .find((block) => block && !block.startsWith('#') && !block.startsWith('!') && !block.startsWith('>')) ?? '';
+      .find((block) => block && !block.startsWith('#') && !block.startsWith('!') && !block.startsWith('>')) ?? ''
+  );
   const plain = paragraph
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
@@ -146,13 +148,36 @@ export function storyDescription(story: Story, lang: Language, max = 160): strin
   return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
 }
 
-export function storyPlace(story: Story, lang: Language): string {
-  if (!story.place) return '';
-  return story.place;
+function eraName(story: Story, lang: Language): string {
+  const era = eras.find((item) => item.key === story.era);
+  return era ? (lang === 'en' ? era.nameEn : era.nameZh) : story.era;
 }
 
-export function storyYear(story: Story): string {
-  return story.year_label;
+function formatEnglishYear(story: Story): string {
+  if (typeof story.year_start !== 'number') {
+    return /^[\x00-\x7F]+$/.test(story.year_label) ? story.year_label : eraName(story, 'en');
+  }
+  const approximate = /^\s*(约|c\.|ca\.|circa)/i.test(story.year_label);
+  const label = (value: number) => `${Math.abs(value)}${value < 0 ? ' BCE' : ''}`;
+  if (typeof story.year_end === 'number' && story.year_end !== story.year_start) {
+    return `${approximate ? 'c. ' : ''}${label(story.year_start)}–${label(story.year_end)}`;
+  }
+  return `${approximate ? 'c. ' : ''}${label(story.year_start)}`;
+}
+
+export function storyPlace(story: Story, lang: Language = 'zh'): string {
+  const region = getRegion(story.culture);
+  if (lang === 'en') return story.place_en || region?.nameEn || '';
+  return story.place || region?.nameZh || '';
+}
+
+export function storyYear(story: Story, lang: Language = 'zh'): string {
+  if (lang === 'en') return formatEnglishYear(story);
+  return story.year_label || eraName(story, 'zh');
+}
+
+export function storySummary(story: Story, lang: Language): string {
+  return (lang === 'en' ? story.summary_en : story.summary_zh).trim();
 }
 
 export function doorDomain(door: DoorKey): string {
@@ -207,4 +232,39 @@ export function readImages(): ImageMeta[] {
 
 export function getImageById(id: string): ImageMeta | undefined {
   return readImages().find((image) => image.id === id);
+}
+
+export type ImageCandidate = { file: string; width: number };
+
+/**
+ * Return only derivatives that actually exist, with the width the browser can
+ * trust. The image pipeline uses `withoutEnlargement`, so a file named
+ * `-1440` can be narrower when the museum original is smaller.
+ */
+export function imageCandidates(
+  image: ImageMeta,
+  format: 'avif' | 'webp' = 'webp',
+  widths: number[] = [480, 720, 960, 1440, 1920],
+): ImageCandidate[] {
+  const byWidth = new Map<number, ImageCandidate>();
+  for (const requested of widths) {
+    const file = image.files[`${requested}-${format}`];
+    if (!file) continue;
+    const actual = image.width ? Math.min(requested, image.width) : requested;
+    if (!byWidth.has(actual)) byWidth.set(actual, { file, width: actual });
+  }
+  return [...byWidth.values()].sort((a, b) => a.width - b.width);
+}
+
+/**
+ * Keep the archival description, but let the Chinese alt text use the Chinese
+ * title we curated instead of leaking the museum's English title to a Chinese
+ * screen reader. English alt text is already native and is left untouched.
+ */
+export function imageAlt(image: ImageMeta, lang: 'zh' | 'en' = 'zh'): string {
+  const alt = lang === 'en' ? image.alt_en : image.alt_zh;
+  if (lang === 'zh' && image.title_zh && image.title) {
+    return alt.replace(image.title, image.title_zh);
+  }
+  return alt;
 }

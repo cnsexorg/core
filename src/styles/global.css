@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "ShanYouMu Serif";
+  src: url("/fonts/shan-you-mu-serif-h1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
 :root {
   --paper: #f6f1e7;
   --paper-soft: #efe7d9;
@@ -47,6 +55,10 @@ html {
   color: var(--ink);
   font-family: var(--serif);
   scroll-behavior: smooth;
+}
+
+h1 {
+  font-family: "ShanYouMu Serif", var(--serif);
 }
 
 body {
@@ -739,8 +751,14 @@ figure img {
   background: var(--paper-soft);
 }
 
+.image-figure-lowres {
+  max-width: 480px;
+  margin-inline: auto;
+}
+
 figcaption {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
@@ -755,6 +773,15 @@ figcaption {
 figcaption span {
   flex: 0 0 auto;
   opacity: 0.75;
+}
+
+figcaption .image-quality {
+  flex-basis: 100%;
+  margin-top: 0.35rem;
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
 }
 
 .image-note {
@@ -1066,6 +1093,8 @@ figcaption span {
   border: 0;
   padding: 0;
   scroll-margin-top: 6rem;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1200px;
 }
 
 .timeline-era-head {
@@ -1558,6 +1587,48 @@ figcaption span {
   font-family: var(--sans);
   font-size: 0.76rem;
   letter-spacing: 0.04em;
+}
+
+.correction-list {
+  border-top: 1px solid var(--line);
+}
+
+.correction-entry {
+  border-bottom: 1px solid var(--line);
+  padding: 1.6rem 0 1.8rem;
+}
+
+.correction-entry h2 {
+  margin: 0.2rem 0 0.8rem;
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+
+.correction-entry h2 a {
+  text-decoration: none;
+}
+
+.correction-entry code {
+  font-family: var(--sans);
+  font-size: 0.8em;
+  background: var(--paper-soft);
+  padding: 0.1em 0.35em;
+  border-radius: 0.2em;
+}
+
+.correction-entry p {
+  max-width: 72ch;
+  margin: 0.55rem 0;
+}
+
+.claims-ledger li {
+  margin: 0.55rem 0;
+}
+
+.claims-ledger .source-primary {
+  margin-left: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .source-core-grid {

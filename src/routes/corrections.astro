@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCorrections } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const doc = getCorrections();
+const title = lang === 'en' ? doc.titleEn : doc.titleZh;
+const intro = lang === 'en' ? doc.introEn : doc.introZh;
+const storyHref = (ref: string) => {
+  const [door, slug] = ref.split('/');
+  return `https://${door}.cnsex.org${prefix}/stories/${slug}/`;
+};
+---
+
+<Base title={title} lang={lang}>
+  <section class="wrap section editorial-hero">
+    <p class="eyebrow">{lang === 'en' ? 'Corrections' : '更正记录'}</p>
+    <h1>{title}</h1>
+    <p class="hero-copy">{intro}</p>
+  </section>
+
+  <section class="wrap section" style="max-width: 58rem;">
+    {doc.entries.length ? (
+      <div class="correction-list">
+        {doc.entries.map((entry) => (
+          <article class="correction-entry">
+            <p class="source-summary">{entry.date} · {entry.field}</p>
+            <h2>
+              <a href={storyHref(entry.storyRef)}>
+                {lang === 'en' ? entry.storyTitleEn : entry.storyTitleZh}
+              </a>
+            </h2>
+            <p>
+              <span class="source-primary">{lang === 'en' ? 'Before' : '原文'}</span>{' '}
+              <code>{entry.before}</code>{' → '}
+              <span class="source-primary">{lang === 'en' ? 'After' : '更正'}</span>{' '}
+              <code>{entry.after}</code>
+            </p>
+            <p>{lang === 'en' ? entry.reasonEn : entry.reasonZh}</p>
+          </article>
+        ))}
+      </div>
+    ) : (
+      <p class="empty">{lang === 'en' ? 'No corrections recorded yet.' : '还没有需要记录的更正。'}</p>
+    )}
+    <p style="margin-top: 2.5rem; font-family: var(--sans); font-size: 0.78rem;">
+      <a href={`${prefix}/standards/`}>{lang === 'en' ? 'Editorial standards' : '编辑标准'} →</a>
+    </p>
+  </section>
+</Base>

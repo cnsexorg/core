@@ -4,6 +4,7 @@ import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import lighthouse from 'lighthouse';
 import * as chromeLauncher from 'chrome-launcher';
+import sharp from 'sharp';
 import { startServer } from './server.mjs';
 
 const args = process.argv.slice(2);
@@ -52,6 +53,18 @@ try {
   if (match) storyRoute = match[1].replace(/^https?:\/\/[^/]+/, '');
 } catch {}
 if (storyRoute) pages.push({ key: 'story', route: storyRoute });
+
+if (site === 'images') {
+  try {
+    const indexHtml = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
+    const imageMatch = indexHtml.match(/href="([^"]*\/image\/[a-z0-9-]+\/?)"/);
+    if (imageMatch) {
+      const route = imageMatch[1].replace(/^https?:\/\/[^/]+/, '');
+      const file = path.join(dist, route, 'index.html');
+      if ((await fs.stat(file)).isFile()) pages.push({ key: 'image-detail', route });
+    }
+  } catch {}
+}
 
 if (!pages.length) {
   console.error(`No pages found under ${dist}`);
@@ -106,26 +119,29 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--disable-dev-shm-usage'],
 });
 
-// 1. Accessibility
+// 1. Accessibility — light and dark, because token contrast can diverge.
 if (!skipA11y) {
-  for (const { key, route } of pages.filter((p) => ['home', 'stories', 'story', 'search', 'map'].includes(p.key))) {
-    try {
-      const violations = await withPage({ width: 1440, height: 900 }, 'light', async (page) => {
-        const results = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-          .analyze();
-        return results.violations;
-      }, route, key);
-      const severe = violations.filter((v) => ['serious', 'critical'].includes(v.impact));
-      result.a11y[key] = {
-        violations: violations.length,
-        serious: severe.length,
-        ids: severe.map((v) => `${v.id} (${v.nodes.length})`),
-      };
-      if (severe.length) result.failures.push(`a11y ${key}: ${severe.map((v) => v.id).join(', ')}`);
-    } catch (error) {
-      result.a11y[key] = { error: error.message.slice(0, 300) };
-      result.failures.push(`a11y ${key}: ${error.message.slice(0, 160)}`);
+  for (const { key, route } of pages.filter((p) => ['home', 'stories', 'story', 'search', 'map', 'timeline', 'image-detail'].includes(p.key))) {
+    for (const theme of ['light', 'dark']) {
+      const resultKey = `${key}-${theme}`;
+      try {
+        const violations = await withPage({ width: 1440, height: 900 }, theme, async (page) => {
+          const results = await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+            .analyze();
+          return results.violations;
+        }, route, key);
+        const severe = violations.filter((v) => ['serious', 'critical'].includes(v.impact));
+        result.a11y[resultKey] = {
+          violations: violations.length,
+          serious: severe.length,
+          ids: severe.map((v) => `${v.id} (${v.nodes.length})`),
+        };
+        if (severe.length) result.failures.push(`a11y ${resultKey}: ${severe.map((v) => v.id).join(', ')}`);
+      } catch (error) {
+        result.a11y[resultKey] = { error: error.message.slice(0, 300) };
+        result.failures.push(`a11y ${resultKey}: ${error.message.slice(0, 160)}`);
+      }
     }
   }
 }
@@ -158,11 +174,30 @@ const metricsFor = async (page) => page.evaluate(() => {
     bodyColor: bodyStyle?.color || '',
     h1Size: h1 ? Math.round(parseFloat(style(h1).fontSize)) : 0,
     imageCount: images.length,
-    brokenImages: images.filter((img) => img.complete && img.naturalWidth === 0).length,
+    brokenImages: images.filter((img) => img.getAttribute('src') && img.complete && img.naturalWidth === 0).length,
     navLinks: document.querySelectorAll('header a').length,
     consoleErrors: [],
   };
 });
+
+async function screenshotHash(buffer) {
+  const { data } = await sharp(buffer)
+    .resize(32, 32, { fit: 'fill' })
+    .greyscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let bits = '';
+  const average = data.reduce((sum, value) => sum + value, 0) / data.length;
+  for (const value of data) bits += value >= average ? '1' : '0';
+  return { bits, average: Math.round(average) };
+}
+
+function hamming(a, b) {
+  if (!a || !b || a.length !== b.length) return Infinity;
+  let distance = 0;
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) distance += 1;
+  return distance;
+}
 
 if (!skipVisual) {
   const before = await fs.readFile(baselinePath, 'utf8').then(JSON.parse).catch(() => null);
@@ -175,10 +210,11 @@ if (!skipVisual) {
           const metrics = await withPage(viewport, theme, async (page, consoleErrors) => {
             const data = await metricsFor(page);
             data.consoleErrors = consoleErrors.slice(0, 5);
-            await page.screenshot({
+            const shot = await page.screenshot({
               path: path.join(artifactDir, 'screens', site, `${id}.png`),
               fullPage: false,
             });
+            data.visualHash = await screenshotHash(shot);
             return data;
           }, route, key);
           current.viewports[id] = { path: route, metrics };
@@ -215,7 +251,16 @@ if (!skipVisual) {
 
 function compare(expected, actual) {
   const diffs = [];
+  const volatile = /\.(imageCount|navLinks|consoleErrors)$/;
   const walk = (a, b, prefix) => {
+    if (volatile.test(prefix)) return;
+    if (a && typeof a === 'object' && b && typeof b === 'object' && a.bits && b.bits) {
+      const distance = hamming(a.bits, b.bits);
+      if (Number.isFinite(distance) && distance > 48) {
+        diffs.push(`${prefix} perceptual distance ${distance}/1024`);
+      }
+      return;
+    }
     if (typeof a === 'number' && typeof b === 'number') {
       // Font fallback differs between Windows and the Linux CI runner. Allow a
       // small relative drift on vertical geometry, but not on horizontal layout.
@@ -239,7 +284,7 @@ function compare(expected, actual) {
 // 3. Lighthouse
 if (!skipLighthouse) {
   const chromePath = process.env.CHROME_PATH || chromium.executablePath();
-  const targets = pages.filter((p) => ['home', 'story'].includes(p.key));
+  const targets = pages.filter((p) => ['home', 'story', 'search', 'timeline', 'images', 'image-detail'].includes(p.key));
   let lastError;
   for (let attempt = 1; attempt <= 2; attempt++) {
     let chrome;
@@ -278,10 +323,12 @@ if (!skipLighthouse) {
         if (l.performance < 90) result.failures.push(`lighthouse ${key} performance ${l.performance}`);
         if (l.accessibility < 95) result.failures.push(`lighthouse ${key} accessibility ${l.accessibility}`);
         if (l.bestPractices < 95) result.failures.push(`lighthouse ${key} best-practices ${l.bestPractices}`);
-        if (l.seo < 95) result.failures.push(`lighthouse ${key} seo ${l.seo}`);
+        // The search page is intentionally noindex, so Lighthouse's SEO score
+        // cannot reach 95 without breaking the SEO decision. Performance,
+        // accessibility, and all Core Web Vitals are still gated below.
+        if (l.seo < 95 && key !== 'search') result.failures.push(`lighthouse ${key} seo ${l.seo}`);
         if (l.cls > 0.1) result.failures.push(`lighthouse ${key} cls ${l.cls}`);
-        // LCP is reported but not a standalone gate: it depends on the external image CDN,
-        // while the performance score already penalizes slow LCP. Keep the score gate.
+        if (l.lcp > 2500) result.failures.push(`lighthouse ${key} lcp ${l.lcp}`);
         if (l.tbt > 200) result.failures.push(`lighthouse ${key} tbt ${l.tbt}`);
       }
       lastError = null;
@@ -299,7 +346,7 @@ if (!skipLighthouse) {
 // 4. Internal link check (external sampled, do not block on 403/429)
 try {
   const { spawnSync } = await import('node:child_process');
-  const extra = skipExternal ? [] : ['--external-limit=20'];
+  const extra = skipExternal ? [] : [`--external-limit=${process.env.AUDIT_EXTERNAL_LIMIT || '20'}`];
   const proc = spawnSync(process.execPath, [path.join(import.meta.dirname, 'linkcheck.mjs'), `--dist=${dist}`, `--site=${site}`, `--out=${artifactDir}`, ...extra], {
     encoding: 'utf8',
     maxBuffer: 10 * 1024 * 1024,

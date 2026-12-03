@@ -14,18 +14,33 @@ interface Props {
   publishedTime?: string;
   modifiedTime?: string;
   jsonLd?: string;
+  noindex?: boolean;
+  canonical?: string;
 }
 
-const { title, description = '', lang = 'zh', image, imageAlt = '', type = 'website', publishedTime = '', modifiedTime = '', jsonLd = '' } = Astro.props;
+const {
+  title,
+  description = '',
+  lang = 'zh',
+  image,
+  imageAlt = '',
+  type = 'website',
+  publishedTime = '',
+  modifiedTime = '',
+  jsonLd = '',
+  noindex = false,
+  canonical: canonicalOverride = '',
+} = Astro.props;
 const siteName = lang === 'en' ? site.nameEn : site.nameZh;
 const pageTitle = title === siteName ? title : `${title} · ${siteName}`;
-const is404 = /\/404\/?$/.test(Astro.url.pathname);
-const canonicalPath = is404 ? (lang === 'en' ? '/en/' : '/') : Astro.url.pathname;
-const canonical = new URL(canonicalPath, Astro.site ?? `https://${site.domain}`).href;
+const is404 = /\/404(?:\.html)?\/?$/.test(Astro.url.pathname);
+const canonicalPath = is404 || (noindex && !canonicalOverride) ? '' : canonicalOverride || Astro.url.pathname;
+const canonical = canonicalPath ? new URL(canonicalPath, Astro.site ?? `https://${site.domain}`).href : '';
 const zhPath = is404 ? '/' : Astro.url.pathname.replace(/^\/en(?=\/|$)/, '') || '/';
 const enPath = is404 ? '/en/' : zhPath === '/' ? '/en/' : `/en${zhPath}`;
 const zhUrl = new URL(zhPath, `https://${site.domain}`).href;
 const enUrl = new URL(enPath, `https://${site.domain}`).href;
+const robots = noindex || is404 ? 'noindex, follow' : 'index, follow';
 ---
 
 <!doctype html>
@@ -33,24 +48,32 @@ const enUrl = new URL(enPath, `https://${site.domain}`).href;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{pageTitle}</title>
     <meta name="description" content={description || (lang === 'en' ? site.descriptionEn : site.descriptionZh)} />
     <link rel="preconnect" href="https://images.cnsex.org" crossorigin />
     <meta name="color-scheme" content="light dark" />
-    <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="zh-CN" href={zhUrl} />
-    <link rel="alternate" hreflang="en" href={enUrl} />
-    <link rel="alternate" hreflang="x-default" href={zhUrl} />
+    <meta name="robots" content={robots} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {!is404 && !noindex && (
+      <>
+        <link rel="alternate" hreflang="zh-CN" href={zhUrl} />
+        <link rel="alternate" hreflang="en" href={enUrl} />
+        <link rel="alternate" hreflang="x-default" href={zhUrl} />
+      </>
+    )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="alternate" type="application/rss+xml" title={siteName} href={`https://${site.domain}/rss.xml`} />
+    {site.key !== 'images' && (
+      <link rel="alternate" type="application/rss+xml" title={siteName} href={`https://${site.domain}/rss.xml`} />
+    )}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:site_name" content={siteName} />
     <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'zh_CN'} />
     <meta property="og:description" content={description || (lang === 'en' ? site.descriptionEn : site.descriptionZh)} />
     <meta property="og:type" content={type} />
-    <meta property="og:url" content={canonical} />
+    {canonical && <meta property="og:url" content={canonical} />}
     {image && <meta property="og:image" content={new URL(image, Astro.site ?? `https://${site.domain}`).href} />}
     {image && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
     {type === 'article' && publishedTime && <meta property="article:published_time" content={publishedTime} />}
@@ -67,7 +90,8 @@ const enUrl = new URL(enPath, `https://${site.domain}`).href;
     <script is:inline>
       (() => {
         try {
-          const saved = localStorage.getItem('sym-theme');
+          const cookie = document.cookie.match(/(?:^|;\s*)sym-theme=(dark|light)/)?.[1];
+          const saved = cookie || localStorage.getItem('sym-theme');
           const requested = new URLSearchParams(location.search).get('theme');
           if (requested === 'dark' || requested === 'light') document.documentElement.dataset.theme = requested;
           else if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
