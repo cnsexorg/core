@@ -63,6 +63,7 @@ const enUrl = new URL(enPath, `https://${site.domain}`).href;
     <meta name="theme-color" content={site.accent} media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content={site.accentDark || site.accent} media="(prefers-color-scheme: dark)" />
     {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
+    <slot name="head" />
     <script is:inline>
       (() => {
         try {

@@ -106,6 +106,9 @@ const originalLanguageNote = lang === 'en'
   : (story.original_language || '不指定单一原文；见下方来源所注版本。');
 const ogImage = hero?.files.og ? `https://images.cnsex.org/${hero.files.og}` : undefined;
 const ogAlt = hero ? (lang === 'en' ? hero.alt_en : hero.alt_zh) : '';
+const heroFile = (key: string) => hero?.files[key] || '';
+const heroAvif = [heroFile('480-avif'), heroFile('960-avif')].filter(Boolean);
+const heroFallback = heroFile('960-webp') || heroFile('960-avif') || heroFile('480-webp') || heroFile('480-avif');
 const jsonLd = JSON.stringify({
   '@context': 'https://schema.org',
   '@graph': [
@@ -147,6 +150,19 @@ const jsonLd = JSON.stringify({
   modifiedTime={updated ?? ''}
   jsonLd={jsonLd}
 >
+  {heroAvif.length > 0 ? (
+    <link
+      slot="head"
+      rel="preload"
+      as="image"
+      type="image/avif"
+      imagesrcset={heroAvif.map((item, index) => `https://images.cnsex.org/${item} ${index === 0 ? 480 : 960}w`).join(', ')}
+      imagesizes="(max-width: 720px) 92vw, 68ch"
+      fetchpriority="high"
+    />
+  ) : heroFallback ? (
+    <link slot="head" rel="preload" as="image" href={`https://images.cnsex.org/${heroFallback}`} fetchpriority="high" />
+  ) : null}
   <article class="wrap story">
     <nav class="breadcrumb" aria-label={lang === 'en' ? 'Breadcrumb' : '面包屑'}>
       <a href={`https://cnsex.org${prefix}/`}>{lang === 'en' ? 'Shan You Mu' : '山有木'}</a>
