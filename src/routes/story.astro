@@ -61,19 +61,18 @@ const hero = story.image_ids.length > 0 ? getImageById(story.image_ids[0]) : und
 const storyImages = story.image_ids.map((id) => getImageById(id)).filter(Boolean);
 const series = story.series ? seriesLabels[story.series] : undefined;
 const seriesName = series ? (lang === 'en' ? series.en : series.zh) : '';
-const originalLanguage = story.original_language;
-const textualWitness = story.textual_witness || (lang === 'en'
-  ? 'The page relies on the primary source and independent studies listed below; a later manuscript is not presented as the earliest text.'
-  : '本页依据下方 primary 来源与独立研究；不把后世写本冒充最初版本。');
-const translationNote = story.translation_note || (lang === 'en'
-  ? 'The English is an editorial retelling, not a literal translation; short quotations are checked against the edition named in the notes.'
-  : '英文为编辑性重述，不是逐字译本；短引文核对至所注版本。');
+const textualWitness = lang === 'en'
+  ? (story.textual_witness_en || 'The page takes as its primary textual anchor the edition named first below; see the source notes for edition, translation, and cross-checking. A later manuscript is not presented as the earliest text.')
+  : (story.textual_witness || '本页依据下方 primary 来源与独立研究；不把后世写本冒充最初版本。');
+const translationNote = lang === 'en'
+  ? (story.translation_note_en || 'The English is an editorial retelling based on the primary source and independent studies listed below, not a literal translation; names, dates, and short quotations follow the edition cited.')
+  : (story.translation_note || '英文为编辑性重述，不是逐字译本；短引文核对至所注版本。');
 const imageNote = lang === 'en'
   ? (story.image_note_en || 'Images are museum or archive objects and historical images. Unless otherwise noted, they are not photographs of the narrated scene.')
   : (story.image_note || '页面图像为博物馆/档案馆藏品或历史图像；除非另注，不作叙事现场照片。');
-const originalLanguageNote = originalLanguage || (lang === 'en'
-  ? 'No single original is posited; see the version noted in the sources below.'
-  : '不指定单一原文；见下方来源所注版本。');
+const originalLanguageNote = lang === 'en'
+  ? (story.original_language_en || 'No single original language is posited; see the edition named in the sources below.')
+  : (story.original_language || '不指定单一原文；见下方来源所注版本。');
 const ogImage = hero?.files.og ? `https://images.cnsex.org/${hero.files.og}` : undefined;
 const ogAlt = hero ? (lang === 'en' ? hero.alt_en : hero.alt_zh) : '';
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? `https://${site.domain}`).href;
