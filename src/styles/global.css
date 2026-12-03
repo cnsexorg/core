@@ -695,6 +695,14 @@ img {
   padding-left: 1.2rem;
 }
 
+.story-body pre {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  background: var(--paper-soft);
+  padding: 1rem;
+}
+
 .story-body img {
   margin: 1.8rem 0;
 }

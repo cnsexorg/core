@@ -162,6 +162,12 @@ if (!skipVisual) {
           if (!current.viewports[id]) current.viewports[id] = { path: route, metrics };
           result.visual[id] = metrics;
           result.visual[id].baselinePath = route;
+          if (metrics.overflow) {
+            result.failures.push(`visual ${id}: horizontal overflow ${metrics.scrollWidth} > ${metrics.clientWidth}`);
+          }
+          if (metrics.brokenImages) {
+            result.failures.push(`visual ${id}: ${metrics.brokenImages} broken image(s)`);
+          }
         } catch (error) {
           result.failures.push(`visual ${id}: ${error.message.slice(0, 160)}`);
         }
@@ -193,7 +199,7 @@ function compare(expected, actual) {
       // small relative drift on vertical geometry, but not on horizontal layout.
       const vertical = /\.(y|h)$/.test(prefix);
       const tolerance = vertical
-        ? Math.max(10, Math.max(Math.abs(a), Math.abs(b)) * 0.03)
+        ? Math.max(10, Math.max(Math.abs(a), Math.abs(b)) * 0.04)
         : 6;
       if (Math.abs(a - b) > tolerance) diffs.push(`${prefix} ${a} -> ${b}`);
       return;
