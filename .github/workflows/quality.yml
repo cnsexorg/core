@@ -1,0 +1,51 @@
+name: Content quality
+
+on:
+  workflow_call:
+    secrets:
+      SHAN_YOU_MU_READ_TOKEN:
+        required: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout core
+        uses: actions/checkout@v4
+        with:
+          repository: cnsexorg/core
+          path: core
+          token: ${{ secrets.SHAN_YOU_MU_READ_TOKEN || github.token }}
+
+      - name: Checkout content
+        uses: actions/checkout@v4
+        with:
+          repository: cnsexorg/poignant-love-stories
+          path: poignant-love-stories
+          token: ${{ secrets.SHAN_YOU_MU_READ_TOKEN || github.token }}
+
+      - name: Checkout images
+        uses: actions/checkout@v4
+        with:
+          repository: cnsexorg/images
+          path: images
+          token: ${{ secrets.SHAN_YOU_MU_READ_TOKEN || github.token }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run content and asset gate
+        run: node core/scripts/quality-check.mjs
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-v1
+          path: reports/
+          if-no-files-found: ignore

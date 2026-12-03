@@ -12,9 +12,23 @@ const stories = getPublishedStories(site);
 const latest = getLatestStories(site, 6);
 const title = lang === 'en' ? site.nameEn : site.nameZh;
 const intro = lang === 'en' ? site.descriptionEn : site.descriptionZh;
+const baseUrl = `https://${site.domain}`;
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: title,
+  url: `${baseUrl}${prefix}/`,
+  description: intro,
+  inLanguage: lang === 'en' ? 'en' : 'zh-CN',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${baseUrl}${prefix}/search/?q={search_term_string}`,
+    'query-input': 'required name=search_term_string',
+  },
+});
 ---
 
-<Base title={title} lang={lang}>
+<Base title={title} lang={lang} jsonLd={jsonLd}>
   <section class="wrap hero">
     <p class="eyebrow">{lang === 'en' ? 'A world anthology of love' : '全球爱情故事选集'}</p>
     <h1>

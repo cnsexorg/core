@@ -55,13 +55,17 @@ export const GET: APIRoute = () => {
     .map((path) => {
       const storySlug = path.match(/\/stories\/([^/]+)\/$/)?.[1];
       const story = storySlug ? getPublishedStories(site).find((item) => item.slug === storySlug) : undefined;
-      const lastmod = story?.published_at ? `\n    <lastmod>${story.published_at}</lastmod>` : '';
-      return `  <url>\n    <loc>${href(path)}</loc>${lastmod}\n  </url>`;
+      const lastmodDate = story?.updated_at ?? story?.published_at;
+      const lastmod = lastmodDate ? `\n    <lastmod>${lastmodDate}</lastmod>` : '';
+      const zhPath = path.startsWith('/en/') ? path.replace(/^\/en/, '') : path;
+      const enPath = path.startsWith('/en/') ? path : path === '/' ? '/en/' : `/en${path}`;
+      const alternates = `\n    <xhtml:link rel="alternate" hreflang="zh-CN" href="${href(zhPath)}" />\n    <xhtml:link rel="alternate" hreflang="en" href="${href(enPath)}" />\n    <xhtml:link rel="alternate" hreflang="x-default" href="${href(zhPath)}" />`;
+      return `  <url>\n    <loc>${href(path)}</loc>${lastmod}${alternates}\n  </url>`;
     })
     .join('\n');
 
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`,
     { headers: { 'Content-Type': 'application/xml; charset=utf-8' } },
   );
 };

@@ -1,14 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
 import site from 'virtual:shan-you-mu/site';
-import { getPublishedStories, readImages } from '../content';
+import { getPublishedStories, readImages, storyTitle, storyUrl } from '../content';
 
 const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
 const prefix = lang === 'en' ? '/en' : '';
-const stories = getPublishedStories(site);
+const stories = getPublishedStories(null);
 const images = readImages().filter((image) => image.status === 'published' || image.status === 'cleared');
+const licenses = [...new Set(images.map((image) => image.license))].sort();
 const sourceRows = stories.flatMap((story) =>
-  story.sources.map((source) => ({ citation: source.citation, url: source.url, story: story.slug })),
+  story.sources.map((source) => ({
+    citation: source.citation,
+    url: source.url,
+    story: storyTitle(story, lang),
+    storyUrl: storyUrl(story, lang),
+  })),
 );
 const seen = new Set<string>();
 const uniqueSources = sourceRows.filter((row) => {
@@ -20,11 +26,9 @@ const uniqueSources = sourceRows.filter((row) => {
 ---
 
 <Base title={lang === 'en' ? 'Sources and credits' : '来源与版权'} lang={lang}>
-  <section class="wrap section" style="padding-top: 4rem; max-width: 62rem;">
+  <section class="wrap section credits-page">
     <p class="eyebrow">{lang === 'en' ? 'Credits' : '版权'}</p>
-    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
-      {lang === 'en' ? 'Sources and credits' : '来源与版权'}
-    </h1>
+    <h1>{lang === 'en' ? 'Sources and credits' : '来源与版权'}</h1>
 
     <div class="story-body">
       <p>
@@ -36,13 +40,31 @@ const uniqueSources = sourceRows.filter((row) => {
 
     <div class="section-head" style="margin-top: 3rem;">
       <h2>{lang === 'en' ? 'Image credits' : '图片版权'}</h2>
-      <span>{images.length}</span>
+      <span id="credit-count">{images.length} {lang === 'en' ? 'images' : '张'}</span>
     </div>
+
+    <div class="filter-bar" role="group" aria-label={lang === 'en' ? 'Filter by license' : '按授权筛选'}>
+      <button type="button" data-license="all" aria-pressed="true">{lang === 'en' ? 'All licenses' : '全部授权'}</button>
+      {licenses.map((license) => (
+        <button type="button" data-license={license} aria-pressed="false">{license}</button>
+      ))}
+      <button type="button" id="credit-csv" class="filter-download">
+        {lang === 'en' ? 'Download CSV' : '下载 CSV'}
+      </button>
+    </div>
+
     {images.length > 0 ? (
-      <ul class="search-results">
+      <ul class="search-results credits-list" id="credit-list">
         {images.map((image) => (
-          <li>
-            <a href={image.source_url}>{lang === 'zh' && image.title_zh ? image.title_zh : image.title}</a>
+          <li
+            data-license={image.license}
+            data-title={lang === 'zh' && image.title_zh ? image.title_zh : image.title}
+            data-credit={image.credit}
+            data-source={image.source_url}
+          >
+            <a href={image.source_url} target="_blank" rel="noopener">
+              {lang === 'zh' && image.title_zh ? image.title_zh : image.title}
+            </a>
             <span> — {image.credit} · {image.license}</span>
           </li>
         ))}
@@ -59,8 +81,8 @@ const uniqueSources = sourceRows.filter((row) => {
       <ul class="search-results">
         {uniqueSources.map((source) => (
           <li>
-            {source.url ? <a href={source.url}>{source.citation}</a> : source.citation}
-            <span> — {source.story}</span>
+            {source.url ? <a href={source.url} target="_blank" rel="noopener">{source.citation}</a> : source.citation}
+            <span> — <a href={source.storyUrl}>{source.story}</a></span>
           </li>
         ))}
       </ul>
@@ -72,4 +94,45 @@ const uniqueSources = sourceRows.filter((row) => {
       <a href={`${prefix}/about/`}>← {lang === 'en' ? 'About' : '关于'}</a>
     </p>
   </section>
+
+  <script>
+    const buttons = Array.from(document.querySelectorAll<HTMLElement>('[data-license]'));
+    const items = Array.from(document.querySelectorAll<HTMLElement>('#credit-list > li'));
+    const count = document.getElementById('credit-count');
+    const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const license = button.dataset.license || 'all';
+        for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+        let visible = 0;
+        for (const item of items) {
+          const match = license === 'all' || item.dataset.license === license;
+          item.hidden = !match;
+          if (match) visible += 1;
+        }
+        if (count) count.textContent = uiLang === 'en' ? `${visible} images` : `${visible} 张`;
+      });
+    }
+
+    function csvCell(value) {
+      return `"${String(value || '').replace(/"/g, '""')}"`;
+    }
+
+    document.getElementById('credit-csv')?.addEventListener('click', () => {
+      const rows = [['title', 'credit', 'license', 'source_url']];
+      for (const item of items) {
+        if (item.hidden) continue;
+        const license = item.dataset.license || '';
+        rows.push([item.dataset.title || '', item.dataset.credit || '', license, item.dataset.source || '']);
+      }
+      const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+      const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = uiLang === 'en' ? 'image-credits.csv' : '图片版权.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
 </Base>

@@ -13,7 +13,7 @@ import {
   storyDescription,
   storyTitle,
 } from '../content';
-import { getMotifLabel, getRegion, seriesLabels } from '../taxonomy';
+import { doors, getMotifLabel, getRegion, seriesLabels } from '../taxonomy';
 
 export function getStaticPaths() {
   if (site.kind !== 'door') return [];
@@ -32,12 +32,43 @@ const story = getStoryBySlug(site, slug);
 if (!story) throw new Error(`未找到故事：${slug}`);
 const body = lang === 'en' ? story.bodyEn : story.bodyZh;
 if (!body.trim()) throw new Error(`故事 ${story.slug} 的 ${lang} 正文为空，但状态为 published`);
-const html = renderMarkdown(body);
+let html = renderMarkdown(body);
+let headingCursor = 0;
+html = html.replace(/<h([23])>([\s\S]*?)<\/h\1>/g, (_match, level, inner) => {
+  headingCursor += 1;
+  return `<h${level} id="section-${headingCursor}">${inner}</h${level}>`;
+});
+const headings: { level: number; text: string; id: string }[] = [];
+let headingIndex = 0;
+for (const match of body.matchAll(/^(##|###)\s+(.+)$/gm)) {
+  headingIndex += 1;
+  headings.push({
+    level: match[1].length,
+    text: match[2].replace(/[*_`[\]]/g, '').trim(),
+    id: `section-${headingIndex}`,
+  });
+}
 const title = storyTitle(story, lang);
 const collectionName = getCollectionName(story.door, story.collection, lang);
+const currentDoor = doors[story.door];
+const doorName = lang === 'en' ? currentDoor.nameEn : currentDoor.nameZh;
+const doorTagline = lang === 'en' ? currentDoor.taglineEn : currentDoor.taglineZh;
 const region = getRegion(story.culture);
 const regionName = region ? (lang === 'en' ? region.nameEn : region.nameZh) : story.culture;
 const related = getRelatedStories(site, story, 3);
+const indexStories = getPublishedStories(site);
+const storyIndex = indexStories.findIndex((item) => item.slug === story.slug);
+const previousStory = storyIndex > 0 ? indexStories[storyIndex - 1] : undefined;
+const nextStory = storyIndex >= 0 && storyIndex < indexStories.length - 1 ? indexStories[storyIndex + 1] : undefined;
+const storyHref = (item: (typeof indexStories)[number]) => `https://${doors[item.door].domain}${prefix}/stories/${item.slug}/`;
+const doorHref = `https://${site.domain}${prefix}/`;
+const storiesHref = `https://cnsex.org${prefix}/stories/`;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? `https://${site.domain}`).href;
+const shareMail = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${title}\n${canonicalUrl}`)}`;
+const citation = `${title}. ${lang === 'en' ? 'Shan You Mu' : '山有木'}, ${story.published_at?.slice(0, 10) ?? ''}. ${canonicalUrl}`;
+const updated = story.updated_at ?? story.published_at;
+const plainBody = body.replace(/[#>*_`\[\]()~-]/g, ' ').replace(/\s+/g, ' ').trim();
+const readingMinutes = Math.max(4, Math.ceil(plainBody.length / (lang === 'en' ? 1150 : 430)));
 const eraLabel = {
   ancient: 'Ancient',
   medieval: 'Medieval',
@@ -75,18 +106,33 @@ const originalLanguageNote = lang === 'en'
   : (story.original_language || '不指定单一原文；见下方来源所注版本。');
 const ogImage = hero?.files.og ? `https://images.cnsex.org/${hero.files.og}` : undefined;
 const ogAlt = hero ? (lang === 'en' ? hero.alt_en : hero.alt_zh) : '';
-const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? `https://${site.domain}`).href;
 const jsonLd = JSON.stringify({
   '@context': 'https://schema.org',
-  '@type': 'Article',
-  headline: title,
-  description,
-  inLanguage: lang === 'en' ? 'en' : 'zh-CN',
-  datePublished: story.published_at ?? undefined,
-  image: ogImage ? new URL(ogImage, `https://${site.domain}`).href : undefined,
-  mainEntityOfPage: canonicalUrl,
-  author: { '@type': 'Organization', name: lang === 'en' ? 'Shan You Mu' : '山有木' },
-  publisher: { '@type': 'Organization', name: lang === 'en' ? 'Shan You Mu' : '山有木' },
+  '@graph': [
+    {
+      '@type': 'Article',
+      headline: title,
+      description,
+      inLanguage: lang === 'en' ? 'en' : 'zh-CN',
+      datePublished: story.published_at ?? undefined,
+      dateModified: updated ?? undefined,
+      image: ogImage ? new URL(ogImage, `https://${site.domain}`).href : undefined,
+      mainEntityOfPage: canonicalUrl,
+      author: { '@type': 'Organization', name: lang === 'en' ? 'Shan You Mu' : '山有木' },
+      publisher: { '@type': 'Organization', name: lang === 'en' ? 'Shan You Mu' : '山有木' },
+      about: { '@type': 'Place', name: story.place },
+      mentions: story.motifs.map((motif) => ({ '@type': 'Thing', name: getMotifLabel(motif, lang) })),
+      citation: story.sources.map((source) => source.url).filter(Boolean),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: lang === 'en' ? 'Home' : '首页', item: doorHref },
+        { '@type': 'ListItem', position: 2, name: lang === 'en' ? 'Stories' : '故事', item: storiesHref },
+        { '@type': 'ListItem', position: 3, name: title, item: canonicalUrl },
+      ],
+    },
+  ],
 }).replace(/</g, '\\u003c');
 ---
 
@@ -98,16 +144,47 @@ const jsonLd = JSON.stringify({
   imageAlt={ogAlt}
   type="article"
   publishedTime={story.published_at ?? ''}
+  modifiedTime={updated ?? ''}
   jsonLd={jsonLd}
 >
   <article class="wrap story">
+    <nav class="breadcrumb" aria-label={lang === 'en' ? 'Breadcrumb' : '面包屑'}>
+      <a href={`https://cnsex.org${prefix}/`}>{lang === 'en' ? 'Shan You Mu' : '山有木'}</a>
+      <span aria-hidden="true">/</span>
+      <a href={doorHref}>{doorName}</a>
+      <span aria-hidden="true">/</span>
+      <a href={storiesHref}>{lang === 'en' ? 'Stories' : '故事'}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{title}</span>
+    </nav>
+
     <header class="story-head">
-      <p class="eyebrow">{story.door.toUpperCase()} / {collectionName}</p>
+      <p class="eyebrow"><a href={doorHref}>{doorName}</a> / {collectionName}</p>
       <h1>{title}</h1>
       <p class="story-dek">{meta}</p>
+      <p class="story-byline">
+        {readingMinutes} {lang === 'en' ? 'min read' : '分钟阅读'}
+        <span aria-hidden="true">·</span>
+        {doorTagline}
+        {updated && (
+          <>
+            <span aria-hidden="true">·</span>
+            {lang === 'en' ? 'Updated' : '更新于'} {updated.slice(0, 10)}
+          </>
+        )}
+      </p>
+      <div class="story-actions">
+        <button type="button" class="button-quiet" data-share data-share-title={title} data-share-url={canonicalUrl}>
+          {lang === 'en' ? 'Share' : '分享'}
+        </button>
+        <button type="button" class="button-quiet" data-copy={canonicalUrl}>
+          {lang === 'en' ? 'Copy link' : '复制链接'}
+        </button>
+        <a class="button-quiet" href={shareMail}>{lang === 'en' ? 'Email' : '邮件'}</a>
+      </div>
     </header>
 
-    {story.image_ids.length > 0 && <ImageFigure id={story.image_ids[0]} lang={lang} />}
+    {story.image_ids.length > 0 && <ImageFigure id={story.image_ids[0]} lang={lang} priority />}
 
     {story.sensitivity !== 'none' && (story.content_note_zh || story.content_note_en) && (
       <aside class="content-note">
@@ -115,76 +192,126 @@ const jsonLd = JSON.stringify({
       </aside>
     )}
 
-    <div class="story-body" set:html={html} />
-
-    {story.image_ids.length > 1 && (
-      <section class="story-gallery">
-        {story.image_ids.slice(1).map((imageId) => <ImageFigure id={imageId} lang={lang} />)}
-      </section>
-    )}
-
-    {story.sources.length > 0 && (
-      <details class="sources">
-        <summary>{lang === 'en' ? 'Sources' : '来源'}</summary>
-        <ol>
-          {story.sources.map((source) => (
-            <li>
-              {source.url ? <a href={source.url}>{source.citation}</a> : source.citation}
-              {(lang === 'en' ? source.note_en : source.note) ? ` — ${lang === 'en' ? source.note_en : source.note}` : ''}
-            </li>
-          ))}
-        </ol>
-      </details>
-    )}
-
-    {story.motifs.length > 0 && (
-      <div class="tags" aria-label={lang === 'en' ? 'Motifs' : '意象'}>
-        {story.motifs.map((motif) => <span class="tag">{getMotifLabel(motif, lang)}</span>)}
-      </div>
-    )}
-
-    <details class="edition">
-      <summary>{lang === 'en' ? 'Edition & images' : '版本与图像'}</summary>
-      <div class="edition-body">
-        <p>
-          {lang === 'en'
-            ? 'This page is an editorial retelling, not a scholarly edition or a literal translation. Quotations, where they appear, are checked against the edition named in the note; scenes and dialogue are reconstructed from the sources listed below.'
-            : '本页是编辑性重述，不是学术校勘本，也不是逐字直译。文中的短引文均核对至所注版本；场景与对白依据下列来源重构，不把后世想象写成现场记录。'}
-        </p>
-        <dl>
-          <dt>{lang === 'en' ? 'Original language' : '原文语言'}</dt><dd>{originalLanguageNote}</dd>
-          <dt>{lang === 'en' ? 'Textual witness' : '文本见证'}</dt><dd>{textualWitness}</dd>
-          <dt>{lang === 'en' ? 'Translation / retelling' : '译本与重述'}</dt><dd>{translationNote}</dd>
-          <dt>{lang === 'en' ? 'Image note' : '图像说明'}</dt><dd>{imageNote}</dd>
-          {seriesName && (
-            <>
-              <dt>{lang === 'en' ? 'Cycle' : '故事环'}</dt>
-              <dd>
-                <a href={`https://cnsex.org${prefix}/series/${story.series}/`}>{seriesName}</a>
-              </dd>
-            </>
-          )}
-        </dl>
-        {storyImages.length > 0 && (
-          <ul class="edition-images">
-            {storyImages.map((image) => image && (
-              <li>
-                <a href={image.source_url} target="_blank" rel="noopener">
-                  {lang === 'en' ? image.title : image.title_zh || image.title}
-                </a>
-                {' — '}{image.credit}{image.date ? `, ${image.date}` : ''}
-              </li>
-            ))}
-          </ul>
+    <div class="story-layout">
+      <div class="story-main">
+        {headings.length >= 3 && (
+          <details class="toc toc-mobile">
+            <summary>{lang === 'en' ? 'On this page' : '本页目录'}</summary>
+            <ol>
+              {headings.map((heading) => (
+                <li class={`toc-level-${heading.level}`}><a href={`#${heading.id}`}>{heading.text}</a></li>
+              ))}
+            </ol>
+          </details>
         )}
+
+        <div class="story-body" set:html={html} />
+
+        {story.image_ids.length > 1 && (
+          <section class="story-gallery">
+            {story.image_ids.slice(1).map((imageId) => <ImageFigure id={imageId} lang={lang} />)}
+          </section>
+        )}
+
+        {story.sources.length > 0 && (
+          <details class="sources" id="sources">
+            <summary>{lang === 'en' ? 'Sources' : '来源'}</summary>
+            <ol>
+              {story.sources.map((source) => (
+                <li>
+                  {source.url ? <a href={source.url} target="_blank" rel="noopener">{source.citation}</a> : source.citation}
+                  {(lang === 'en' ? source.note_en : source.note) ? ` — ${lang === 'en' ? source.note_en : source.note}` : ''}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+
+        {story.motifs.length > 0 && (
+          <div class="tags" aria-label={lang === 'en' ? 'Motifs' : '意象'}>
+            {story.motifs.map((motif) => <span class="tag">{getMotifLabel(motif, lang)}</span>)}
+          </div>
+        )}
+
+        <details class="edition">
+          <summary>{lang === 'en' ? 'Edition & images' : '版本与图像'}</summary>
+          <div class="edition-body">
+            <p>
+              {lang === 'en'
+                ? 'This page is an editorial retelling, not a scholarly edition or a literal translation. Quotations, where they appear, are checked against the edition named in the note; scenes and dialogue are reconstructed from the sources listed below.'
+                : '本页是编辑性重述，不是学术校勘本，也不是逐字直译。文中的短引文均核对至所注版本；场景与对白依据下列来源重构，不把后世想象写成现场记录。'}
+            </p>
+            <dl>
+              <dt>{lang === 'en' ? 'Original language' : '原文语言'}</dt><dd>{originalLanguageNote}</dd>
+              <dt>{lang === 'en' ? 'Textual witness' : '文本见证'}</dt><dd>{textualWitness}</dd>
+              <dt>{lang === 'en' ? 'Translation / retelling' : '译本与重述'}</dt><dd>{translationNote}</dd>
+              <dt>{lang === 'en' ? 'Image note' : '图像说明'}</dt><dd>{imageNote}</dd>
+              {seriesName && (
+                <>
+                  <dt>{lang === 'en' ? 'Cycle' : '故事环'}</dt>
+                  <dd>
+                    <a href={`https://cnsex.org${prefix}/series/${story.series}/`}>{seriesName}</a>
+                  </dd>
+                </>
+              )}
+            </dl>
+            {storyImages.length > 0 && (
+              <ul class="edition-images">
+                {storyImages.map((image) => image && (
+                  <li>
+                    <a href={image.source_url} target="_blank" rel="noopener">
+                      {lang === 'en' ? image.title : image.title_zh || image.title}
+                    </a>
+                    {' — '}{image.credit}{image.date ? `, ${image.date}` : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
+
+        <nav class="story-pager" aria-label={lang === 'en' ? 'Previous and next story' : '上一篇与下一篇'}>
+          {previousStory ? (
+            <a class="pager-prev" href={storyHref(previousStory)}>
+              <span>{lang === 'en' ? 'Previous' : '上一篇'}</span>
+              <strong>{storyTitle(previousStory, lang)}</strong>
+            </a>
+          ) : <span />}
+          {nextStory && (
+            <a class="pager-next" href={storyHref(nextStory)}>
+              <span>{lang === 'en' ? 'Next' : '下一篇'}</span>
+              <strong>{storyTitle(nextStory, lang)}</strong>
+            </a>
+          )}
+        </nav>
       </div>
-    </details>
+
+      <aside class="story-aside">
+        {headings.length >= 3 && (
+          <nav class="toc" aria-label={lang === 'en' ? 'On this page' : '本页目录'}>
+            <p class="toc-title">{lang === 'en' ? 'On this page' : '本页目录'}</p>
+            <ol>
+              {headings.map((heading) => (
+                <li class={`toc-level-${heading.level}`}><a href={`#${heading.id}`}>{heading.text}</a></li>
+              ))}
+            </ol>
+          </nav>
+        )}
+        <section class="cite-box" aria-labelledby="cite-title">
+          <h2 id="cite-title">{lang === 'en' ? 'Cite this page' : '引用本页'}</h2>
+          <p>{citation}</p>
+          <button type="button" class="button-quiet" data-copy={citation}>
+            {lang === 'en' ? 'Copy citation' : '复制引用'}
+          </button>
+        </section>
+      </aside>
+    </div>
 
     {related.length > 0 && (
       <section class="section" style="padding-bottom: 0;">
         <div class="section-head">
           <h2>{lang === 'en' ? 'Nearby' : '相邻的故事'}</h2>
-          <a href={`${prefix}/stories/`}>{lang === 'en' ? 'All stories' : '全部故事'} →</a>
+          <a href={storiesHref}>{lang === 'en' ? 'All stories' : '全部故事'} →</a>
         </div>
         <div class="grid card-grid">
           {related.map((item) => <StoryCard story={item} lang={lang} />)}
@@ -192,4 +319,35 @@ const jsonLd = JSON.stringify({
       </section>
     )}
   </article>
+
+  <script>
+    const copyButtons = document.querySelectorAll<HTMLElement>('[data-copy]');
+    for (const button of copyButtons) {
+      button.addEventListener('click', async () => {
+        const value = button.dataset.copy || '';
+        const original = button.textContent || '';
+        try {
+          await navigator.clipboard.writeText(value);
+          button.textContent = document.documentElement.lang === 'en' ? 'Copied' : '已复制';
+        } catch {
+          button.textContent = document.documentElement.lang === 'en' ? 'Select and copy' : '请手动复制';
+        }
+        window.setTimeout(() => { button.textContent = original; }, 1800);
+      });
+    }
+    const shareButton = document.querySelector<HTMLElement>('[data-share]');
+    shareButton?.addEventListener('click', async () => {
+      const url = shareButton.dataset.shareUrl || location.href;
+      const title = shareButton.dataset.shareTitle || document.title;
+      if (navigator.share) {
+        try { await navigator.share({ title, url }); } catch { /* dismissed */ }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        shareButton.textContent = document.documentElement.lang === 'en' ? 'Link copied' : '链接已复制';
+        window.setTimeout(() => { shareButton.textContent = document.documentElement.lang === 'en' ? 'Share' : '分享'; }, 1800);
+      } catch { /* no clipboard */ }
+    });
+  </script>
 </Base>

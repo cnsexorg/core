@@ -1,19 +1,121 @@
 ---
 import Base from '../layouts/Base.astro';
+import site from 'virtual:shan-you-mu/site';
+import { readAllStories } from '../content';
+import { doors } from '../taxonomy';
 
 const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
 const prefix = lang === 'en' ? '/en' : '';
+const published = readAllStories().filter((story) => story.status === 'published');
+const sameDoor = site.kind === 'door' && site.door
+  ? published.filter((story) => story.door === site.door)
+  : published;
+const suggestions = sameDoor.slice(0, 8).map((story) => ({
+  slug: story.slug,
+  title: lang === 'en' ? story.title_en || story.title_zh : story.title_zh,
+  url: `https://${doors[story.door].domain}${prefix}/stories/${story.slug}/`,
+}));
+const crossDoor = published
+  .filter((story) => site.kind !== 'door' || !site.door || story.door !== site.door)
+  .map((story) => ({
+    slug: story.slug,
+    door: story.door,
+    doorName: lang === 'en' ? doors[story.door].nameEn : doors[story.door].nameZh,
+    title: lang === 'en' ? story.title_en || story.title_zh : story.title_zh,
+    url: `https://${doors[story.door].domain}${prefix}/stories/${story.slug}/`,
+  }));
+const doorCards = [doors.love, doors.vows, doors.parting, doors.memory];
+const payload = JSON.stringify({ suggestions, crossDoor });
 ---
 
 <Base title={lang === 'en' ? 'Page not found' : '页面未找到'} lang={lang}>
-  <section class="wrap section" style="padding-top: 6rem; max-width: 40rem;">
+  <section class="wrap section not-found">
     <p class="eyebrow">404</p>
-    <h1 style="font-size: clamp(3rem, 8vw, 6rem); margin: 0; font-weight: 500; letter-spacing: -0.06em;">404</h1>
+    <h1>{lang === 'en' ? 'This page is not on the shelf.' : '这一页不在书架上。'}</h1>
     <p class="hero-copy">
-      {lang === 'en' ? 'This page is not on the shelf.' : '这一页不在书架上。'}
+      {lang === 'en'
+        ? 'It may have moved to another door. Search the stories below, or use the four doors to find your way back.'
+        : '它可能被移到了另一道门里。可以在下面搜索故事，或从四道门重新走回去。'}
     </p>
-    <p style="margin-top: 2rem; font-family: var(--sans); font-size: 0.82rem;">
-      <a href={`${prefix || '/'}`}>{lang === 'en' ? 'Go home' : '回到首页'} →</a>
-    </p>
+
+    <div class="not-found-search">
+      <label for="not-found-query">{lang === 'en' ? 'Search stories' : '搜索故事'}</label>
+      <input id="not-found-query" type="search" autocomplete="off" placeholder={lang === 'en' ? 'Title or keyword' : '标题或关键词'} />
+      <p id="not-found-status" class="not-found-status" role="status" aria-live="polite">
+        {lang === 'en' ? `${suggestions.length} suggestions` : `${suggestions.length} 个建议`}
+      </p>
+      <ul id="not-found-results" class="not-found-results">
+        {suggestions.map((item) => (
+          <li><a href={item.url}>{item.title}</a></li>
+        ))}
+      </ul>
+    </div>
+
+    <div id="cross-door" class="cross-door" hidden>
+      <p class="eyebrow">{lang === 'en' ? 'Found at another door' : '在另一道门找到了'}</p>
+      <a id="cross-door-link" href="#"></a>
+    </div>
+
+    <div class="section-head" style="margin-top: 3rem;">
+      <h2>{lang === 'en' ? 'Four doors' : '四道门'}</h2>
+    </div>
+    <div class="grid door-grid">
+      {doorCards.map((door) => (
+        <a class="door-card" href={`https://${door.domain}${prefix}/`} style={`--door-accent:${door.accent}`}>
+          <span class="door-name">{lang === 'en' ? door.nameEn : door.nameZh}</span>
+          <span class="door-meta">{lang === 'en' ? door.taglineEn : door.taglineZh}</span>
+        </a>
+      ))}
+    </div>
   </section>
+
+  <script type="application/json" id="not-found-data" set:html={payload} />
+  <script>
+    const dataNode = document.getElementById('not-found-data');
+    const payload = dataNode ? JSON.parse(dataNode.textContent || '{}') : { suggestions: [], crossDoor: [] };
+    const queryInput = document.getElementById('not-found-query') as HTMLInputElement | null;
+    const results = document.getElementById('not-found-results');
+    const status = document.getElementById('not-found-status');
+    const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
+
+    function renderResults(items: typeof payload.suggestions) {
+      if (!results) return;
+      results.replaceChildren();
+      for (const item of items) {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = item.url;
+        a.textContent = item.title;
+        li.append(a);
+        results.append(li);
+      }
+      if (status) {
+        status.textContent = uiLang === 'en'
+          ? `${items.length} ${items.length === 1 ? 'suggestion' : 'suggestions'}`
+          : `${items.length} 个建议`;
+      }
+    }
+
+    if (queryInput) {
+      queryInput.addEventListener('input', () => {
+        const query = queryInput.value.trim().toLowerCase();
+        const filtered = payload.suggestions.filter((item: { title: string }) =>
+          item.title.toLowerCase().includes(query),
+        );
+        renderResults(filtered);
+      });
+    }
+
+    const match = location.pathname.match(/\/stories\/([^/]+)\/?/);
+    if (match) {
+      const hit = payload.crossDoor.find((item: { slug: string }) => item.slug === match[1]);
+      const banner = document.getElementById('cross-door');
+      const link = document.getElementById('cross-door-link') as HTMLAnchorElement | null;
+      if (hit && banner && link) {
+        link.href = hit.url;
+        link.textContent = `${hit.title} · ${hit.doorName} →`;
+        banner.hidden = false;
+      }
+    }
+  </script>
 </Base>

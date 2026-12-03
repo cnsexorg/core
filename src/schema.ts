@@ -48,9 +48,19 @@ export const storyMetaSchema = z
     collection: z.string().min(1),
     collection_order: z.number().int().min(1).max(99).default(1),
     culture: z.enum(cultureKeys),
+    country: z.string().default(''),
     place: z.string().default(''),
+    place_en: z.string().default(''),
+    coordinates: z
+      .object({
+        lat: z.number().min(-90).max(90),
+        lon: z.number().min(-180).max(180),
+      })
+      .optional(),
     era: z.enum(eraKeys),
     year_label: z.string().default(''),
+    year_start: z.number().int().optional(),
+    year_end: z.number().int().optional(),
     bond: z.enum(bondKeys),
     form: z.enum(formKeys),
     motifs: z.array(z.string()).min(1).max(6).default([]),
@@ -74,6 +84,9 @@ export const storyMetaSchema = z
     status: z.enum(statusKeys).default('idea'),
     score: z.number().min(0).max(100).default(0),
     published_at: z.string().nullable().default(null),
+    updated_at: z.string().nullable().default(null),
+    summary_zh: z.string().default(''),
+    summary_en: z.string().default(''),
   })
   .superRefine((value, ctx) => {
     if (value.status !== 'idea' && value.sources.length < 3) {
@@ -120,6 +133,8 @@ export const imageSchema = z.object({
   alt_en: z.string().min(1),
   focal_point: z.string().default('50% 50%'),
   dominant_color: z.string().default('#d9d0c1'),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
   files: z.record(z.string(), z.string()).default({}),
   story_refs: z.array(z.string()).default([]),
   status: z.enum(['draft', 'cleared', 'published', 'retired']).default('draft'),

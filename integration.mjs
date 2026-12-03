@@ -93,6 +93,8 @@ export default function shanYouMu(options) {
           add('/credits', 'credits');
           add('/en/credits', 'credits');
           add('/sitemap.xml', 'sitemap.xml.ts');
+          add('/sitemap-index.xml', 'sitemap-index.xml.ts');
+          add('/rss.xml', 'rss.xml.ts');
           add('/robots.txt', 'robots.txt.ts');
           add('/404', '404');
           add('/en/404', '404');
@@ -118,6 +120,7 @@ export default function shanYouMu(options) {
           add('/search', 'search');
           add('/en/search', 'search');
           add('/sitemap.xml', 'sitemap.xml.ts');
+          add('/rss.xml', 'rss.xml.ts');
           add('/robots.txt', 'robots.txt.ts');
           add('/404', '404');
           add('/en/404', '404');

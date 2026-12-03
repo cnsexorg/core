@@ -12,6 +12,7 @@ export interface SiteConfig {
   descriptionZh: string;
   descriptionEn: string;
   accent: string;
+  accentDark?: string;
 }
 
 export function defineSiteConfig<T extends SiteConfig>(config: T): T {

@@ -21,7 +21,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quality:
+    uses: cnsexorg/core/.github/workflows/quality.yml@main
+    secrets: inherit
+
   build:
+    needs: quality
     runs-on: ubuntu-latest
     steps:
       - name: Checkout site repo

@@ -1,45 +1,95 @@
 ---
 import Base from '../layouts/Base.astro';
-import StoryCard from '../components/StoryCard.astro';
 import site from 'virtual:shan-you-mu/site';
-import { getPublishedStories } from '../content';
-import { eras } from '../taxonomy';
+import { getPublishedStories, storyTitle } from '../content';
+import { doors, eras } from '../taxonomy';
 
 const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
 const prefix = lang === 'en' ? '/en' : '';
-const stories = getPublishedStories(site);
+const stories = getPublishedStories(null);
+
+function yearValue(label: string): number {
+  const century = label.match(/(公元前|前)\s*(\d+)\s*世纪/);
+  if (century) return -Number(century[2]) * 100 + 50;
+  const bc = label.match(/(公元前|前)\s*(\d{1,4})/);
+  if (bc) return -Number(bc[2]);
+  const adCentury = label.match(/(\d+)\s*世纪/);
+  if (adCentury) return (Number(adCentury[1]) - 1) * 100 + 50;
+  const year = label.match(/(\d{3,4})/);
+  if (year) return Number(year[1]);
+  return 0;
+}
+
 const groups = eras.map((era) => ({
   ...era,
-  stories: stories.filter((story) => story.era === era.key),
+  rangeZh: {
+    ancient: '史前—5 世纪',
+    medieval: '6—15 世纪',
+    'early-modern': '16—18 世纪',
+    modern: '19—20 世纪中叶',
+    contemporary: '20 世纪中叶以后',
+  }[era.key],
+  rangeEn: {
+    ancient: 'Prehistory–5th century',
+    medieval: '6th–15th century',
+    'early-modern': '16th–18th century',
+    modern: '19th–mid-20th century',
+    contemporary: 'Mid-20th century onward',
+  }[era.key],
+  stories: stories
+    .filter((story) => story.era === era.key)
+    .sort((a, b) => yearValue(a.year_label) - yearValue(b.year_label) || a.collection_order - b.collection_order),
 }));
+const total = groups.reduce((sum, group) => sum + group.stories.length, 0);
 ---
 
 <Base title={lang === 'en' ? 'Timeline' : '时间轴'} lang={lang}>
-  <section class="wrap section" style="padding-top: 4rem;">
+  <section class="wrap section timeline-page">
     <p class="eyebrow">{lang === 'en' ? 'Chronology' : '年代'}</p>
-    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
-      {lang === 'en' ? 'Timeline' : '时间轴'}
-    </h1>
+    <h1>{lang === 'en' ? 'A rough chronology' : '一条粗略的时间轴'}</h1>
     <p class="hero-copy">
       {lang === 'en'
-        ? 'A rough chronological shelf, not a claim that every tradition keeps time in the same way.'
-        : '一个粗略的年代书架，并不主张所有传统都以同一种方式记时。'}
+        ? `${total} stories arranged by the date labels used on their pages. The axis is a reading aid, not a claim that every tradition keeps time in the same way.`
+        : `${total} 篇故事，按页面所注年代标签排列。时间轴是阅读辅助，不主张所有传统都以同一种方式记时。`}
     </p>
 
-    {groups.map((group) => (
-      <section class="timeline-era">
-        <div>
-          <h2>{lang === 'en' ? group.nameEn : group.nameZh}</h2>
-          <div class="count">{group.stories.length} {lang === 'en' ? 'stories' : '篇'}</div>
-        </div>
-        {group.stories.length > 0 ? (
-          <div class="grid card-grid" style="margin-top: 0;">
-            {group.stories.map((story) => <StoryCard story={story} lang={lang} />)}
-          </div>
-        ) : (
-          <p class="empty" style="margin-top: 0;">{lang === 'en' ? 'Empty shelf.' : '这一格还空着。'}</p>
-        )}
-      </section>
-    ))}
+    <nav class="timeline-jump" aria-label={lang === 'en' ? 'Jump to era' : '跳到时代'}>
+      {groups.map((group) => (
+        <a href={`#era-${group.key}`}>
+          {lang === 'en' ? group.nameEn : group.nameZh}
+          <span>{group.stories.length}</span>
+        </a>
+      ))}
+    </nav>
+
+    <div class="timeline">
+      <div class="timeline-axis" aria-hidden="true"></div>
+      {groups.map((group) => (
+        <section class="timeline-era" id={`era-${group.key}`}>
+          <header class="timeline-era-head">
+            <h2>{lang === 'en' ? group.nameEn : group.nameZh}</h2>
+            <p>{lang === 'en' ? group.rangeEn : group.rangeZh}</p>
+          </header>
+          {group.stories.length > 0 ? (
+            <ol class="timeline-list">
+              {group.stories.map((story) => (
+                <li class="timeline-item">
+                  <a href={`https://${doors[story.door].domain}${prefix}/stories/${story.slug}/`}>
+                    <span class="timeline-year">{story.year_label}</span>
+                    <strong>{storyTitle(story, lang)}</strong>
+                    <span class="timeline-meta">
+                      {lang === 'en' ? doors[story.door].nameEn : doors[story.door].nameZh}
+                      {' · '}{story.place}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p class="empty">{lang === 'en' ? 'No story in this band yet.' : '这一层还没有故事。'}</p>
+          )}
+        </section>
+      ))}
+    </div>
   </section>
 </Base>

@@ -26,7 +26,28 @@ const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
       <small>{lang === 'en' ? site.nameZh : site.nameEn}</small>
     </a>
 
-    <nav class="nav" aria-label={lang === 'en' ? 'Main navigation' : '主导航'}>
+    <div class="header-actions">
+      <button
+        type="button"
+        class="theme-toggle"
+        data-theme-toggle
+        aria-label={navLabel('切换明暗模式', 'Toggle light and dark mode')}
+        title={navLabel('切换明暗模式', 'Toggle light and dark mode')}
+      >
+        <span aria-hidden="true">◐</span>
+      </button>
+      <button
+        type="button"
+        class="nav-toggle"
+        data-nav-toggle
+        aria-controls="site-nav"
+        aria-expanded="false"
+      >
+        {navLabel('菜单', 'Menu')}
+      </button>
+    </div>
+
+    <nav id="site-nav" class="nav" aria-label={lang === 'en' ? 'Main navigation' : '主导航'}>
       {site.kind === 'main' ? (
         <>
           {doorKeys.map((key) => (
@@ -51,9 +72,48 @@ const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
           <a href={`https://cnsex.org${prefix || '/'}`}>{navLabel('主站', 'Main')}</a>
         </>
       )}
-      <a href={otherLangHref} lang={lang === 'en' ? 'zh-CN' : 'en'}>
+      <a href={otherLangHref} lang={lang === 'en' ? 'zh-CN' : 'en'} class="lang-switch">
         {lang === 'en' ? '中文' : 'EN'}
       </a>
     </nav>
   </div>
 </header>
+
+<script>
+  const navToggle = document.querySelector<HTMLElement>('[data-nav-toggle]');
+  const nav = document.getElementById('site-nav');
+  navToggle?.addEventListener('click', () => {
+    const open = nav?.classList.toggle('is-open') ?? false;
+    navToggle.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('nav-open', open);
+  });
+  nav?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      nav.classList.remove('is-open');
+      navToggle?.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('nav-open');
+    });
+  });
+
+  const themeToggle = document.querySelector<HTMLElement>('[data-theme-toggle]');
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  const currentTheme = () => {
+    const saved = document.documentElement.dataset.theme;
+    if (saved === 'dark' || saved === 'light') return saved;
+    return media.matches ? 'dark' : 'light';
+  };
+  const updateThemeLabel = () => {
+    if (!themeToggle) return;
+    const next = currentTheme() === 'dark' ? (document.documentElement.lang === 'en' ? 'light' : '浅色') : (document.documentElement.lang === 'en' ? 'dark' : '深色');
+    themeToggle.setAttribute('aria-label', document.documentElement.lang === 'en' ? `Switch to ${next} mode` : `切换到${next}模式`);
+    themeToggle.setAttribute('title', themeToggle.getAttribute('aria-label') || '');
+  };
+  updateThemeLabel();
+  themeToggle?.addEventListener('click', () => {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('sym-theme', next); } catch {}
+    updateThemeLabel();
+  });
+  media.addEventListener?.('change', updateThemeLabel);
+</script>

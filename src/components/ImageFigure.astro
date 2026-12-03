@@ -5,9 +5,10 @@ interface Props {
   id: string;
   lang?: 'zh' | 'en';
   caption?: string;
+  priority?: boolean;
 }
 
-const { id, lang = 'zh', caption } = Astro.props;
+const { id, lang = 'zh', caption, priority = false } = Astro.props;
 const image = getImageById(id);
 const file = (key: string) => image?.files[key] || '';
 const src = file('960-webp') || file('960-avif') || file('480-webp') || file('480-avif');
@@ -36,7 +37,15 @@ const credit = image?.credit || '';
           sizes="(max-width: 720px) 92vw, 68ch"
         />
       )}
-      <img src={`https://images.cnsex.org/${src}`} alt={alt} loading="lazy" />
+      <img
+        src={`https://images.cnsex.org/${src}`}
+        alt={alt}
+        width={image.width}
+        height={image.height}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchpriority={priority ? 'high' : 'auto'}
+        decoding="async"
+      />
     </picture>
     </a>
     {(label || credit) && (

@@ -1,24 +1,88 @@
 ---
 import Base from '../layouts/Base.astro';
+import { worldLandPath } from '../data/world-land';
+import { getPublishedStories } from '../content';
 import { doorKeys, doors, regions } from '../taxonomy';
 
 const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
 const prefix = lang === 'en' ? '/en' : '';
+const stories = getPublishedStories(null);
+const counts = new Map<string, number>();
+for (const story of stories) counts.set(story.culture, (counts.get(story.culture) ?? 0) + 1);
+const centroids: Record<string, { lon: number; lat: number }> = {
+  china: { lon: 105, lat: 35 },
+  'east-asia': { lon: 138, lat: 37 },
+  'southeast-asia': { lon: 108, lat: 8 },
+  'south-asia': { lon: 78, lat: 22 },
+  'middle-east-persia': { lon: 53, lat: 32 },
+  'caucasus-central-asia': { lon: 66, lat: 42 },
+  europe: { lon: 15, lat: 50 },
+  africa: { lon: 20, lat: 5 },
+  americas: { lon: -88, lat: 18 },
+  pacific: { lon: 172, lat: -18 },
+  caribbean: { lon: -72, lat: 18 },
+};
+const project = (lon: number, lat: number) => ({
+  x: ((lon + 180) / 360) * 1000,
+  y: ((90 - lat) / 180) * 500,
+});
+const maxCount = Math.max(...regions.map((region) => counts.get(region.key) ?? 0), 1);
+const points = regions.map((region) => {
+  const center = centroids[region.key] ?? { lon: 0, lat: 0 };
+  const { x, y } = project(center.lon, center.lat);
+  return {
+    ...region,
+    count: counts.get(region.key) ?? 0,
+    x,
+    y,
+    radius: 5 + Math.sqrt((counts.get(region.key) ?? 0) / maxCount) * 13,
+    href: `https://cnsex.org${prefix}/regions/${region.key}/`,
+  };
+});
+const total = stories.length;
 ---
 
 <Base title={lang === 'en' ? 'Map' : '地图'} lang={lang}>
-  <section class="wrap section" style="padding-top: 4rem; max-width: 58rem;">
+  <section class="wrap section map-page">
     <p class="eyebrow">{lang === 'en' ? 'Atlas' : '图景'}</p>
-    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
-      {lang === 'en' ? 'A map of the doors' : '四门图景'}
-    </h1>
+    <h1>{lang === 'en' ? 'Where the stories are' : '故事在哪里'}</h1>
     <p class="hero-copy">
       {lang === 'en'
-        ? 'The archive is not arranged by nation or chronology. This map shows the four doors and the broad regions used to find stories.'
-        : '档案不按国别或年代排列。这张图只显示四道门，以及用来找故事的大区。'}
+        ? `${total} stories across ${regions.length} broad regions. The map plots editorial regions, not national borders; a story can belong to a region without belonging to a single modern state.`
+        : `${total} 篇故事，分布在 ${regions.length} 个编辑地域。地图标的是编辑地域，不是国界；一篇故事可以属于一个地域，而不属于某个现代国家。`}
     </p>
 
-    <div class="grid door-grid" style="margin-top: 2.5rem;">
+    <figure class="map-frame">
+      <svg class="world-map" viewBox="0 0 1000 500" role="img" aria-label={lang === 'en' ? 'World map with story counts by editorial region' : '按编辑地域标注故事数量的世界地图'}>
+        <path class="map-land" d={worldLandPath} />
+        {points.map((point) => (
+          <a href={point.href} class="map-point" aria-label={`${lang === 'en' ? point.nameEn : point.nameZh}: ${point.count}`}>
+            <circle cx={point.x} cy={point.y} r={point.radius} />
+            <text x={point.x} y={point.y + 4} text-anchor="middle">{point.count}</text>
+            <text class="map-label" x={point.x + point.radius + 5} y={point.y + 4}>
+              {lang === 'en' ? point.nameEn : point.nameZh}
+            </text>
+          </a>
+        ))}
+      </svg>
+      <figcaption>
+        {lang === 'en'
+          ? 'Natural Earth 1:110m land, public domain. Points are regional centroids for orientation, not story locations.'
+          : '底图为 Natural Earth 1:110m 陆地数据（公有领域）。点位是地域示意中心，不是故事发生地。'}
+      </figcaption>
+    </figure>
+
+    <div class="map-legend" aria-label={lang === 'en' ? 'Region counts' : '地域计数'}>
+      {points.map((point) => (
+        <a href={point.href} class="map-legend-item">
+          <span class="map-dot" style={`--dot-size:${Math.max(8, point.radius * 1.3)}px`} aria-hidden="true"></span>
+          <span>{lang === 'en' ? point.nameEn : point.nameZh}</span>
+          <strong>{point.count}</strong>
+        </a>
+      ))}
+    </div>
+
+    <div class="grid door-grid" style="margin-top: 3.5rem;">
       {doorKeys.map((key) => (
         <a
           class="door-card"
@@ -40,7 +104,10 @@ const prefix = lang === 'en' ? '/en' : '';
     </div>
     <div class="region-list">
       {regions.map((region) => (
-        <span class="region-chip">{lang === 'en' ? region.nameEn : region.nameZh}</span>
+        <a class="region-chip" href={`${prefix}/regions/${region.key}/`}>
+          {lang === 'en' ? region.nameEn : region.nameZh}
+          <span>{counts.get(region.key) ?? 0}</span>
+        </a>
       ))}
     </div>
   </section>

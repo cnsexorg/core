@@ -102,16 +102,23 @@ export function getLatestStories(site: SiteConfig, limit = 6): Story[] {
 }
 
 export function getRelatedStories(site: SiteConfig, story: Story, limit = 3): Story[] {
-  const sameCollection = getPublishedStories(site).filter(
-    (candidate) => candidate.id !== story.id && candidate.collection === story.collection,
-  );
-  const sameDoor = getPublishedStories(site).filter(
-    (candidate) =>
-      candidate.id !== story.id &&
-      candidate.door === story.door &&
-      candidate.collection !== story.collection,
-  );
-  return [...sameCollection, ...sameDoor].slice(0, limit);
+  const motifSet = new Set(story.motifs);
+  return getPublishedStories(site)
+    .filter((candidate) => candidate.id !== story.id)
+    .map((candidate) => {
+      const sharedMotifs = candidate.motifs.filter((motif) => motifSet.has(motif)).length;
+      const score =
+        sharedMotifs * 4 +
+        (candidate.culture === story.culture ? 2 : 0) +
+        (candidate.collection === story.collection ? 2 : 0) +
+        (candidate.era === story.era ? 1 : 0) +
+        (candidate.door === story.door ? 1 : 0);
+      return { candidate, score };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.candidate.collection_order - b.candidate.collection_order)
+    .slice(0, limit)
+    .map((entry) => entry.candidate);
 }
 
 export function renderMarkdown(markdown: string): string {

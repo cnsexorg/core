@@ -1,64 +1,176 @@
 ---
 import Base from '../layouts/Base.astro';
 import site from 'virtual:shan-you-mu/site';
-import { getPublishedStories, getCollectionName, storyTitle, storyUrl } from '../content';
+import { getCollectionName, readAllStories, storyTitle } from '../content';
+import { doors, getRegion, regions } from '../taxonomy';
 
 const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
-const stories = getPublishedStories(site);
-const items = stories.map((story) => ({
-  title: storyTitle(story, lang),
-  url: storyUrl(story, lang),
-  collection: getCollectionName(story.door, story.collection, lang),
-  year: story.year_label,
-  place: story.place,
-}));
+const prefix = lang === 'en' ? '/en' : '';
+const eraLabels = {
+  ancient: { zh: '古代', en: 'Ancient' },
+  medieval: { zh: '中世纪', en: 'Medieval' },
+  'early-modern': { zh: '近代早期', en: 'Early modern' },
+  modern: { zh: '现代', en: 'Modern' },
+  contemporary: { zh: '当代', en: 'Contemporary' },
+};
+const plain = (text: string) => text.replace(/[#>*_`\[\]()~-]/g, ' ').replace(/\s+/g, ' ').trim();
+const items = readAllStories()
+  .filter((story) => story.status === 'published')
+  .map((story) => {
+    const region = getRegion(story.culture);
+    return {
+      slug: story.slug,
+      title: storyTitle(story, lang),
+      titleZh: story.title_zh,
+      titleEn: story.title_en,
+      url: `https://${doors[story.door].domain}${prefix}/stories/${story.slug}/`,
+      door: story.door,
+      doorName: lang === 'en' ? doors[story.door].nameEn : doors[story.door].nameZh,
+      collection: getCollectionName(story.door, story.collection, lang),
+      region: story.culture,
+      regionName: region ? (lang === 'en' ? region.nameEn : region.nameZh) : story.culture,
+      era: story.era,
+      eraName: eraLabels[story.era]?.[lang] ?? story.era,
+      year: story.year_label,
+      place: story.place,
+      text: `${story.title_zh} ${story.title_en} ${plain(story.bodyZh)} ${plain(story.bodyEn)}`.toLowerCase(),
+    };
+  })
+  .sort((a, b) => a.title.localeCompare(b.title, lang === 'en' ? 'en' : 'zh-CN'));
 const json = JSON.stringify(items).replace(/</g, '\\u003c');
+const initialQuery = Astro.url.searchParams.get('q') ?? '';
 ---
 
-<Base title={lang === 'en' ? 'Search' : '搜索'} lang={lang}>
-  <section class="wrap section" style="padding-top: 4rem;">
-    <p class="eyebrow">{lang === 'en' ? 'Search' : '搜索'}</p>
-    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0 0 2rem; font-weight: 500; letter-spacing: -0.04em;">
-      {lang === 'en' ? 'Find a story' : '找一篇故事'}
-    </h1>
+<Base title={lang === 'en' ? 'Search' : '搜索'} lang={lang} description={lang === 'en' ? 'Search all 258 stories across the four doors by title, place, region, or phrase.' : '在四道门、258 篇故事中按标题、地点、地域或正文短语检索。'}>
+  <section class="wrap section search-page">
+    <p class="eyebrow">{lang === 'en' ? 'Search the whole archive' : '搜索全站'}</p>
+    <h1>{lang === 'en' ? 'Find a story' : '找一篇故事'}</h1>
+    <p class="hero-copy">
+      {lang === 'en'
+        ? 'Search titles, places, regions, and passages across Love, Vows, Parting, and Memory. Results update as you type.'
+        : '在爱、誓、离、忆四道门中检索标题、地点、地域与正文片段。输入即筛选。'}
+    </p>
 
-    <input
-      class="search-box"
-      id="story-search"
-      type="search"
-      placeholder={lang === 'en' ? 'Title, collection, place…' : '标题、集合、地点……'}
-      aria-label={lang === 'en' ? 'Search stories' : '搜索故事'}
-    />
-    <ul class="search-results" id="search-results">
+    <div class="search-controls">
+      <label class="search-field">
+        <span>{lang === 'en' ? 'Keyword' : '关键词'}</span>
+        <input id="story-search" type="search" value={initialQuery} autocomplete="off" placeholder={lang === 'en' ? 'Try “night swim”, “Naxi”, “letters”…' : '试试“夜泳”“纳西”“书信”……'} />
+      </label>
+      <label class="search-select">
+        <span>{lang === 'en' ? 'Door' : '门'}</span>
+        <select id="search-door">
+          <option value="">{lang === 'en' ? 'All doors' : '四道门'}</option>
+          {Object.values(doors).map((door) => (
+            <option value={door.key}>{lang === 'en' ? door.nameEn : door.nameZh}</option>
+          ))}
+        </select>
+      </label>
+      <label class="search-select">
+        <span>{lang === 'en' ? 'Region' : '地域'}</span>
+        <select id="search-region">
+          <option value="">{lang === 'en' ? 'All regions' : '全部地域'}</option>
+          {regions.map((region) => (
+            <option value={region.key}>{lang === 'en' ? region.nameEn : region.nameZh}</option>
+          ))}
+        </select>
+      </label>
+      <label class="search-select">
+        <span>{lang === 'en' ? 'Era' : '时代'}</span>
+        <select id="search-era">
+          <option value="">{lang === 'en' ? 'All eras' : '全部时代'}</option>
+          {Object.entries(eraLabels).map(([key, label]) => (
+            <option value={key}>{label[lang]}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <div class="search-summary">
+      <p id="search-count" aria-live="polite">{items.length} {lang === 'en' ? 'stories' : '篇故事'}</p>
+      <button type="button" class="button-quiet" id="search-reset">{lang === 'en' ? 'Reset' : '重置'}</button>
+    </div>
+
+    <ul class="search-results search-results-full" id="search-results">
       {items.map((item) => (
-        <li data-search={`${item.title} ${item.collection} ${item.year} ${item.place}`.toLowerCase()}>
-          <a href={item.url}>{item.title}</a>
-          <span style="color: var(--ink-soft); font-family: var(--sans); font-size: 0.72rem;"> — {item.collection}</span>
+        <li
+          data-slug={item.slug}
+          data-door={item.door}
+          data-region={item.region}
+          data-era={item.era}
+          data-text={item.text}
+        >
+          <a href={item.url}>
+            <strong>{item.title}</strong>
+            <span>{item.doorName} / {item.collection} · {item.year || item.eraName} · {item.regionName}</span>
+          </a>
         </li>
       ))}
     </ul>
-    <p class="empty" id="search-empty" style="display: none;">
-      {lang === 'en' ? 'No matching story in this door yet.' : '这道门里暂时没有匹配的故事。'}
+    <p class="empty" id="search-empty" hidden>
+      {lang === 'en' ? 'No story matches those filters yet.' : '暂时没有同时符合这些条件的故事。'}
     </p>
 
     <script type="application/json" id="search-data" set:html={json}></script>
-    <script is:inline>
-      const input = document.getElementById('story-search');
+    <script>
+      const input = document.getElementById('story-search') as HTMLInputElement | null;
+      const doorSelect = document.getElementById('search-door') as HTMLSelectElement | null;
+      const regionSelect = document.getElementById('search-region') as HTMLSelectElement | null;
+      const eraSelect = document.getElementById('search-era') as HTMLSelectElement | null;
       const results = document.getElementById('search-results');
       const empty = document.getElementById('search-empty');
-      if (input && results) {
-        const items = Array.from(results.querySelectorAll('li'));
-        input.addEventListener('input', () => {
-          const query = input.value.trim().toLowerCase();
-          let visible = 0;
-          for (const item of items) {
-            const match = !query || (item.dataset.search || '').includes(query);
-            item.style.display = match ? '' : 'none';
-            if (match) visible += 1;
-          }
-          if (empty) empty.style.display = visible === 0 ? '' : 'none';
-        });
+      const count = document.getElementById('search-count');
+      const reset = document.getElementById('search-reset');
+      const items = Array.from(document.querySelectorAll<HTMLElement>('#search-results > li'));
+      const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
+      const initial = new URLSearchParams(location.search).get('q') || '';
+
+      function apply() {
+        const query = (input?.value || '').trim().toLowerCase();
+        const door = doorSelect?.value || '';
+        const region = regionSelect?.value || '';
+        const era = eraSelect?.value || '';
+        let visible = 0;
+        for (const item of items) {
+          const text = item.dataset.text || '';
+          const match = (!query || text.includes(query))
+            && (!door || item.dataset.door === door)
+            && (!region || item.dataset.region === region)
+            && (!era || item.dataset.era === era);
+          item.hidden = !match;
+          if (match) visible += 1;
+        }
+        if (empty) empty.hidden = visible !== 0;
+        if (count) {
+          count.textContent = uiLang === 'en'
+            ? `${visible} ${visible === 1 ? 'story' : 'stories'}`
+            : `${visible} 篇故事`;
+        }
+        const params = new URLSearchParams();
+        if (query) params.set('q', query);
+        if (door) params.set('door', door);
+        if (region) params.set('region', region);
+        if (era) params.set('era', era);
+        history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}`);
       }
+
+      if (input && initial) input.value = initial;
+      for (const control of [input, doorSelect, regionSelect, eraSelect]) {
+        control?.addEventListener('input', apply);
+        control?.addEventListener('change', apply);
+      }
+      reset?.addEventListener('click', () => {
+        if (input) input.value = '';
+        if (doorSelect) doorSelect.value = '';
+        if (regionSelect) regionSelect.value = '';
+        if (eraSelect) eraSelect.value = '';
+        apply();
+        input?.focus();
+      });
+      const params = new URLSearchParams(location.search);
+      if (doorSelect && params.get('door')) doorSelect.value = params.get('door') || '';
+      if (regionSelect && params.get('region')) regionSelect.value = params.get('region') || '';
+      if (eraSelect && params.get('era')) eraSelect.value = params.get('era') || '';
+      apply();
     </script>
   </section>
 </Base>

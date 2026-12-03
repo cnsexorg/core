@@ -22,14 +22,22 @@ const eraLabel = {
   contemporary: 'Contemporary',
 }[story.era] || '';
 const yearEn = /^[\x00-\x7F]+$/.test(story.year_label) ? story.year_label : '';
+const doorName = lang === 'en' ? doors[story.door].nameEn : doors[story.door].nameZh;
 const meta = lang === 'en'
   ? [collection, yearEn || eraLabel, regionName].filter(Boolean).join(' · ')
   : [collection, story.year_label, story.place].filter(Boolean).join(' · ');
 ---
 
-<a class="story-card" href={href}>
+<a
+  class="story-card"
+  href={href}
+  data-collection={story.collection}
+  data-era={story.era}
+  data-culture={story.culture}
+  data-search={`${story.title_zh} ${story.title_en} ${story.place} ${meta}`.toLowerCase()}
+>
   <h3>{storyTitle(story, lang)}</h3>
   <div class="meta">
-    {story.door.toUpperCase()} / {meta || collection}
+    {doorName} / {meta || collection}
   </div>
 </a>

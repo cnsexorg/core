@@ -3,23 +3,47 @@ import Base from '../layouts/Base.astro';
 import StoryCard from '../components/StoryCard.astro';
 import site from 'virtual:shan-you-mu/site';
 import { getPublishedStories } from '../content';
+import { collectionsByDoor, eras } from '../taxonomy';
 
 const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
 const stories = getPublishedStories(site);
+const collections = site.door ? collectionsByDoor[site.door] : [];
 ---
 
 <Base title={lang === 'en' ? 'Stories' : '故事'} lang={lang}>
-  <section class="wrap section" style="padding-top: 4rem;">
+  <section class="wrap section stories-page">
     <p class="eyebrow">{lang === 'en' ? 'All stories' : '全部故事'}</p>
-    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
-      {lang === 'en' ? 'Stories' : '故事'}
-    </h1>
+    <h1>{lang === 'en' ? 'Stories' : '故事'}</h1>
     <p class="hero-copy">
       {stories.length} {lang === 'en' ? 'stories in this door.' : '篇故事，属于这道门。'}
     </p>
 
+    <div class="story-filters">
+      <label class="search-field">
+        <span>{lang === 'en' ? 'Search this door' : '在这道门里搜索'}</span>
+        <input id="story-filter-query" type="search" placeholder={lang === 'en' ? 'Title, place, year…' : '标题、地点、年代……'} />
+      </label>
+      <label class="search-select">
+        <span>{lang === 'en' ? 'Era' : '时代'}</span>
+        <select id="story-filter-era">
+          <option value="">{lang === 'en' ? 'All eras' : '全部时代'}</option>
+          {eras.map((era) => <option value={era.key}>{lang === 'en' ? era.nameEn : era.nameZh}</option>)}
+        </select>
+      </label>
+      <p id="story-filter-count" class="archive-count" aria-live="polite">{stories.length} {lang === 'en' ? 'stories' : '篇'}</p>
+    </div>
+
+    <div class="filter-bar" role="group" aria-label={lang === 'en' ? 'Filter by collection' : '按集合筛选'}>
+      <button type="button" data-collection="all" aria-pressed="true">{lang === 'en' ? 'All collections' : '全部集合'}</button>
+      {collections.map((collection) => (
+        <button type="button" data-collection={collection.key} aria-pressed="false">
+          {lang === 'en' ? collection.nameEn : collection.nameZh}
+        </button>
+      ))}
+    </div>
+
     {stories.length > 0 ? (
-      <div class="grid card-grid">
+      <div class="grid card-grid" id="story-grid">
         {stories.map((story) => <StoryCard story={story} lang={lang} />)}
       </div>
     ) : (
@@ -27,5 +51,44 @@ const stories = getPublishedStories(site);
         {lang === 'en' ? 'The first stories are still in production.' : '第一批故事还在制作中。'}
       </p>
     )}
+    <p class="empty" id="story-filter-empty" hidden>
+      {lang === 'en' ? 'No story matches those filters yet.' : '暂时没有同时符合这些条件的故事。'}
+    </p>
   </section>
+
+  <script>
+    const query = document.getElementById('story-filter-query') as HTMLInputElement | null;
+    const era = document.getElementById('story-filter-era') as HTMLSelectElement | null;
+    const count = document.getElementById('story-filter-count');
+    const empty = document.getElementById('story-filter-empty');
+    const buttons = Array.from(document.querySelectorAll<HTMLElement>('[data-collection]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('#story-grid .story-card'));
+    const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
+    let collection = 'all';
+
+    function apply() {
+      const q = (query?.value || '').trim().toLowerCase();
+      const eraValue = era?.value || '';
+      let visible = 0;
+      for (const card of cards) {
+        const match = (!q || (card.dataset.search || '').includes(q))
+          && (!eraValue || card.dataset.era === eraValue)
+          && (collection === 'all' || card.dataset.collection === collection);
+        card.hidden = !match;
+        if (match) visible += 1;
+      }
+      if (count) count.textContent = uiLang === 'en' ? `${visible} stories` : `${visible} 篇`;
+      if (empty) empty.hidden = visible !== 0;
+    }
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        collection = button.dataset.collection || 'all';
+        for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+        apply();
+      });
+    }
+    query?.addEventListener('input', apply);
+    era?.addEventListener('change', apply);
+  </script>
 </Base>
