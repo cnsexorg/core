@@ -1,0 +1,23 @@
+---
+import EditorialDetail from '../components/EditorialDetail.astro';
+import { getPath, getPaths } from '../editorial';
+
+export function getStaticPaths() {
+  return getPaths().map((entry) => ({ params: { path: entry.slug }, props: { path: entry.slug } }));
+}
+
+const { path } = Astro.props;
+const entry = getPath(path);
+if (!entry) throw new Error(`未知路径：${path}`);
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialDetail
+  entry={entry}
+  lang={lang}
+  eyebrowZh="阅读路径"
+  eyebrowEn="Reading path"
+  backHref={lang === 'en' ? '/en/paths/' : '/paths/'}
+  backZh="全部路径"
+  backEn="All paths"
+/>

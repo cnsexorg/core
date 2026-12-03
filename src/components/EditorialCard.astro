@@ -1,0 +1,27 @@
+---
+import type { EditorialEntry } from '../editorial';
+
+interface Props {
+  entry: EditorialEntry;
+  lang: 'zh' | 'en';
+  href: string;
+  index?: number;
+}
+
+const { entry, lang, href, index } = Astro.props;
+const title = lang === 'en' ? entry.titleEn || entry.titleZh : entry.titleZh;
+const dek = lang === 'en' ? entry.dekEn || entry.dekZh || '' : entry.dekZh || entry.dekEn || '';
+const type = lang === 'en' ? entry.objectTypeEn || entry.kind || '' : entry.objectTypeZh || entry.kind || '';
+const date = lang === 'en' ? entry.dateLabelEn || '' : entry.dateLabelZh || '';
+---
+
+<a class="reading-card" href={href}>
+  <div class="reading-card-meta">
+    {index !== undefined && <span class="reading-number">{String(index + 1).padStart(2, '0')}</span>}
+    {type && <span>{type}</span>}
+    {date && <span>{date}</span>}
+  </div>
+  <h2>{title}</h2>
+  {dek && <p>{dek}</p>}
+  <span class="reading-arrow" aria-hidden="true">→</span>
+</a>

@@ -1,48 +1,18 @@
 ---
-import Base from '../layouts/Base.astro';
-import { doors } from '../taxonomy';
+import EditorialIndex from '../components/EditorialIndex.astro';
+import { getPaths } from '../editorial';
 
 const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
-const prefix = lang === 'en' ? '/en' : '';
-const paths = lang === 'en'
-  ? [
-      { title: 'Fire and the letter', body: 'Stories where a written message outlives the meeting.', door: 'love', collection: 'secret-love' },
-      { title: 'Household and elopement', body: 'Love measured against the family that must approve it.', door: 'vows', collection: 'family' },
-      { title: 'War and the long wait', body: 'Separation produced by events larger than either person.', door: 'parting', collection: 'war' },
-      { title: 'Relic and remembrance', body: 'Objects that keep a person present after death.', door: 'memory', collection: 'relics' },
-      { title: 'Crossing water, changing names', body: 'Migration stories where love is remade in a new language.', door: 'parting', collection: 'migration' },
-    ]
-  : [
-      { title: '火焰与书信', body: '一封信比相见活得更久的故事。', door: 'love', collection: 'secret-love' },
-      { title: '门第与私奔', body: '爱情必须与家族讨价还价的故事。', door: 'vows', collection: 'family' },
-      { title: '战争与等待', body: '被大于个人的事件拆开的两个人。', door: 'parting', collection: 'war' },
-      { title: '遗物与记住', body: '一件东西让逝者继续在场的故事。', door: 'memory', collection: 'relics' },
-      { title: '跨海与改名', body: '在另一种语言里重新发明爱情的故事。', door: 'parting', collection: 'migration' },
-    ];
 ---
 
-<Base title={lang === 'en' ? 'Paths' : '路径'} lang={lang}>
-  <section class="wrap section" style="padding-top: 4rem; max-width: 58rem;">
-    <p class="eyebrow">{lang === 'en' ? 'Curated paths' : '编辑路径'}</p>
-    <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">
-      {lang === 'en' ? 'Paths through the archive' : '穿过档案的路径'}
-    </h1>
-    <p class="hero-copy">
-      {lang === 'en'
-        ? 'These are reading routes, not categories. Each one crosses doors and periods around a shared situation.'
-        : '这些是阅读路线，不是分类。每条路线围绕一种处境，穿过不同的门与时代。'}
-    </p>
-
-    <div style="margin-top: 2.5rem;">
-      {paths.map((path) => (
-        <a
-          href={`https://${doors[path.door as keyof typeof doors].domain}${prefix}/collections/${path.collection}/`}
-          style="display: block; border-top: 1px solid var(--line); padding: 1.4rem 0; text-decoration: none;"
-        >
-          <h2 style="margin: 0 0 0.4rem; font-size: 1.35rem; font-weight: 500;">{path.title}</h2>
-          <p style="margin: 0; color: var(--ink-soft); font-family: var(--sans); font-size: 0.82rem;">{path.body}</p>
-        </a>
-      ))}
-    </div>
-  </section>
-</Base>
+<EditorialIndex
+  lang={lang}
+  eyebrowZh="阅读路径"
+  eyebrowEn="Reading paths"
+  titleZh="穿过档案的八条路"
+  titleEn="Eight paths through the archive"
+  introZh="路径不是分类，也不是榜单。每条路线围绕一种处境，把不同门、不同世纪、不同语言的故事排出一个阅读顺序。"
+  introEn="Paths are neither categories nor rankings. Each route takes one situation and arranges stories from different doors, centuries, and languages into an order of reading."
+  entries={getPaths()}
+  basePath="/paths"
+/>

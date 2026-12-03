@@ -1,0 +1,18 @@
+---
+import EditorialIndex from '../components/EditorialIndex.astro';
+import { getPerformances } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialIndex
+  lang={lang}
+  eyebrowZh="歌与表演"
+  eyebrowEn="Song & performance"
+  titleZh="故事被唱出来的时候"
+  titleEn="When the story is sung"
+  introZh="同一段故事，在纸上和在舞台上不是同一个东西。这里看唱本、乐器、嗓音、观众与仪式如何改变爱情的形状。"
+  introEn="The same story is not the same thing on paper and on stage. These essays look at songbooks, instruments, voices, audiences, and ritual to see how performance changes the shape of love."
+  entries={getPerformances()}
+  basePath="/performance"
+/>

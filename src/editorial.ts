@@ -1,0 +1,146 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+export type EditorialLink = {
+  labelZh: string;
+  labelEn: string;
+  url: string;
+};
+
+export type EditorialEntry = {
+  slug: string;
+  titleZh: string;
+  titleEn: string;
+  dekZh?: string;
+  dekEn?: string;
+  bodyZh: string;
+  bodyEn: string;
+  imageId?: string;
+  storyRefs?: string[];
+  links?: EditorialLink[];
+  order?: number;
+  kind?: string;
+  dateLabelZh?: string;
+  dateLabelEn?: string;
+  objectTypeZh?: string;
+  objectTypeEn?: string;
+  creditNoteZh?: string;
+  creditNoteEn?: string;
+};
+
+export type RegionEssay = EditorialEntry & { key: string };
+export type CollectionEssay = { door: string; key: string; bodyZh: string; bodyEn: string };
+export type MethodEssay = {
+  titleZh: string;
+  titleEn: string;
+  bodyZh: string;
+  bodyEn: string;
+  updatedZh?: string;
+  updatedEn?: string;
+};
+
+const requireFromSite = createRequire(path.join(process.cwd(), 'package.json'));
+
+function contentRoot(): string {
+  try {
+    return path.dirname(requireFromSite.resolve('@shan-you-mu/content/package.json'));
+  } catch {
+    return path.resolve(process.cwd(), '..', 'poignant-love-stories');
+  }
+}
+
+const cache = new Map<string, unknown>();
+
+function readJson<T>(relativePath: string, fallback: T): T {
+  if (cache.has(relativePath)) return cache.get(relativePath) as T;
+  const filePath = path.join(contentRoot(), 'editorial', relativePath);
+  if (!fs.existsSync(filePath)) {
+    cache.set(relativePath, fallback);
+    return fallback;
+  }
+  const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
+  cache.set(relativePath, parsed);
+  return parsed;
+}
+
+export function getRegionEssays(): RegionEssay[] {
+  return readJson<RegionEssay[]>('regions.json', []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+export function getRegionEssay(key: string): RegionEssay | undefined {
+  return getRegionEssays().find((entry) => entry.key === key);
+}
+
+export function getCollectionEssays(): CollectionEssay[] {
+  return readJson<CollectionEssay[]>('collections.json', []);
+}
+
+export function getCollectionEssay(door: string, key: string): CollectionEssay | undefined {
+  return getCollectionEssays().find((entry) => entry.door === door && entry.key === key);
+}
+
+export function getPaths(): EditorialEntry[] {
+  return readJson<EditorialEntry[]>('paths.json', []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+export function getPath(slug: string): EditorialEntry | undefined {
+  return getPaths().find((entry) => entry.slug === slug);
+}
+
+export function getMotifs(): EditorialEntry[] {
+  return readJson<EditorialEntry[]>('motifs.json', []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+export function getMotif(slug: string): EditorialEntry | undefined {
+  return getMotifs().find((entry) => entry.slug === slug);
+}
+
+export function getObjects(): EditorialEntry[] {
+  return readJson<EditorialEntry[]>('objects.json', []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+export function getObject(slug: string): EditorialEntry | undefined {
+  return getObjects().find((entry) => entry.slug === slug);
+}
+
+export function getArchiveLetters(): EditorialEntry[] {
+  return readJson<EditorialEntry[]>('archive.json', []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+export function getArchiveLetter(slug: string): EditorialEntry | undefined {
+  return getArchiveLetters().find((entry) => entry.slug === slug);
+}
+
+export function getPerformances(): EditorialEntry[] {
+  return readJson<EditorialEntry[]>('performance.json', []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+export function getPerformance(slug: string): EditorialEntry | undefined {
+  return getPerformances().find((entry) => entry.slug === slug);
+}
+
+export function getContemporaries(): EditorialEntry[] {
+  return readJson<EditorialEntry[]>('contemporary.json', []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+export function getContemporary(slug: string): EditorialEntry | undefined {
+  return getContemporaries().find((entry) => entry.slug === slug);
+}
+
+export function getMethod(): MethodEssay {
+  return readJson<MethodEssay>('method.json', {
+    titleZh: '方法',
+    titleEn: 'Method',
+    bodyZh: '',
+    bodyEn: '',
+  });
+}
+
+export function getSourcePacks(): EditorialEntry[] {
+  return readJson<EditorialEntry[]>('source-packs.json', []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+export function getSourcePack(slug: string): EditorialEntry | undefined {
+  return getSourcePacks().find((entry) => entry.slug === slug);
+}

@@ -1,0 +1,61 @@
+---
+import Base from '../layouts/Base.astro';
+import EditorialCard from './EditorialCard.astro';
+import type { EditorialEntry } from '../editorial';
+
+interface Props {
+  lang: 'zh' | 'en';
+  eyebrowZh: string;
+  eyebrowEn: string;
+  titleZh: string;
+  titleEn: string;
+  introZh: string;
+  introEn: string;
+  entries: EditorialEntry[];
+  basePath: string;
+  emptyZh?: string;
+  emptyEn?: string;
+}
+
+const {
+  lang,
+  eyebrowZh,
+  eyebrowEn,
+  titleZh,
+  titleEn,
+  introZh,
+  introEn,
+  entries,
+  basePath,
+  emptyZh = '这一组内容正在编辑中。',
+  emptyEn = 'This group is still being edited.',
+} = Astro.props;
+const prefix = lang === 'en' ? '/en' : '';
+const title = lang === 'en' ? titleEn : titleZh;
+const intro = lang === 'en' ? introEn : introZh;
+---
+
+<Base title={title} lang={lang}>
+  <section class="wrap section editorial-hero">
+    <p class="eyebrow">{lang === 'en' ? eyebrowEn : eyebrowZh}</p>
+    <h1>{title}</h1>
+    <p class="hero-copy">{intro}</p>
+  </section>
+
+  <section class="wrap section editorial-list-section">
+    {entries.length > 0 ? (
+      <div class="reading-list">
+        {entries.map((entry, index) => (
+          <EditorialCard
+            entry={entry}
+            lang={lang}
+            href={`${prefix}${basePath}/${entry.slug}/`}
+            index={index}
+          />
+        ))}
+      </div>
+    ) : (
+      <p class="empty">{lang === 'en' ? emptyEn : emptyZh}</p>
+    )}
+  </section>
+</Base>

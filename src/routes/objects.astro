@@ -1,0 +1,18 @@
+---
+import EditorialIndex from '../components/EditorialIndex.astro';
+import { getObjects } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialIndex
+  lang={lang}
+  eyebrowZh="物件"
+  eyebrowEn="Objects"
+  titleZh="物证室"
+  titleEn="The object room"
+  introZh="这里不把藏品当插图。每件东西都要回答：谁用过它，谁付钱，谁被排除，以及它不能证明什么。"
+  introEn="Objects here are not illustrations. Each one must answer: who used it, who paid for it, who was excluded, and what it cannot prove."
+  entries={getObjects()}
+  basePath="/objects"
+/>

@@ -1,0 +1,18 @@
+---
+import EditorialIndex from '../components/EditorialIndex.astro';
+import { getArchiveLetters } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialIndex
+  lang={lang}
+  eyebrowZh="档案书信"
+  eyebrowEn="Archive letters"
+  titleZh="信走过的路"
+  titleEn="How a letter travels"
+  introZh="一封情书不是一段独白。它有纸张、折痕、邮戳、审查、等待和收信人的沉默。这里读的是信的物质生命。"
+  introEn="A love letter is not a monologue. It has paper, folds, postmarks, censorship, waiting, and the silence of the recipient. These essays read the material life of letters."
+  entries={getArchiveLetters()}
+  basePath="/archive"
+/>

@@ -38,6 +38,7 @@ const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
             </a>
           ))}
           <a href={`https://images.cnsex.org${prefix || '/'}`}>{navLabel('图像库', 'Images')}</a>
+          <a href={`${prefix || ''}/reading/`}>{navLabel('阅读室', 'Reading room')}</a>
           <a href={`${prefix || ''}/search/`}>{navLabel('搜索', 'Search')}</a>
         </>
       ) : (
@@ -45,6 +46,7 @@ const navLabel = (zh: string, en: string) => (lang === 'en' ? en : zh);
           <a href={`${prefix || ''}/stories/`}>{navLabel('故事', 'Stories')}</a>
           <a href={`${prefix || ''}/collections/`}>{navLabel('集合', 'Collections')}</a>
           <a href={`${prefix || ''}/regions/`}>{navLabel('地域', 'Regions')}</a>
+          <a href={`https://cnsex.org${prefix || ''}/reading/`}>{navLabel('阅读室', 'Reading room')}</a>
           <a href={`https://images.cnsex.org${prefix || '/'}`}>{navLabel('图像库', 'Images')}</a>
           <a href={`https://cnsex.org${prefix || '/'}`}>{navLabel('主站', 'Main')}</a>
         </>

@@ -1,0 +1,23 @@
+---
+import EditorialDetail from '../components/EditorialDetail.astro';
+import { getContemporary, getContemporaries } from '../editorial';
+
+export function getStaticPaths() {
+  return getContemporaries().map((entry) => ({ params: { contemporary: entry.slug }, props: { contemporary: entry.slug } }));
+}
+
+const { contemporary } = Astro.props;
+const entry = getContemporary(contemporary);
+if (!entry) throw new Error(`未知当代页：${contemporary}`);
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialDetail
+  entry={entry}
+  lang={lang}
+  eyebrowZh="当代"
+  eyebrowEn="Contemporary"
+  backHref={lang === 'en' ? '/en/contemporary/' : '/contemporary/'}
+  backZh="全部当代内容"
+  backEn="All contemporary"
+/>

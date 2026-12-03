@@ -1,0 +1,18 @@
+---
+import EditorialIndex from '../components/EditorialIndex.astro';
+import { getSourcePacks } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialIndex
+  lang={lang}
+  eyebrowZh="来源包"
+  eyebrowEn="Source packs"
+  titleZh="还没有写成故事的地方"
+  titleEn="Where the story is not yet written"
+  introZh="这些不是预告，也不是空页。它们记录一个候选为什么值得研究、需要哪些文本与社区授权，以及为什么现在还不写。"
+  introEn="These are not teasers or empty pages. Each pack records why a candidate deserves research, which texts and community permissions are needed, and why it is not yet written."
+  entries={getSourcePacks()}
+  basePath="/source-packs"
+/>

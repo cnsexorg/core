@@ -1,0 +1,19 @@
+---
+import EditorialIndex from '../components/EditorialIndex.astro';
+import { getRegionEssays } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const entries = getRegionEssays().map((entry) => ({ ...entry, slug: entry.key }));
+---
+
+<EditorialIndex
+  lang={lang}
+  eyebrowZh="地域"
+  eyebrowEn="Regions"
+  titleZh="九个地域，九种把爱情放回世界的方式"
+  titleEn="Nine regions, nine ways of placing love back in the world"
+  introZh="地域不是国界，而是语言、宗教、贸易与婚姻制度交织出的历史空间。每篇导言先给背景，再给三到四个故事群，最后说明翻译与阅读的难点。"
+  introEn="Regions here are not borders but historical spaces shaped by language, religion, trade, and marriage. Each essay gives the setting, three or four story clusters, and the difficulties of translation and reading."
+  entries={entries}
+  basePath="/regions"
+/>

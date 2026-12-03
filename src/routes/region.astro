@@ -4,6 +4,7 @@ import StoryCard from '../components/StoryCard.astro';
 import site from 'virtual:shan-you-mu/site';
 import { getStoriesForCulture } from '../content';
 import { getRegion, regions } from '../taxonomy';
+import { getRegionEssay } from '../editorial';
 
 export function getStaticPaths() {
   return regions.map((region) => ({
@@ -20,6 +21,8 @@ if (!region) throw new Error(`未知地域：${regionKey}`);
 const stories = getStoriesForCulture(site, region.key);
 const name = lang === 'en' ? region.nameEn : region.nameZh;
 const intro = lang === 'en' ? region.introEn : region.introZh;
+const essay = getRegionEssay(region.key);
+const essayDek = essay ? (lang === 'en' ? essay.dekEn || essay.dekZh : essay.dekZh || essay.dekEn) : '';
 ---
 
 <Base title={name} lang={lang}>
@@ -27,6 +30,14 @@ const intro = lang === 'en' ? region.introEn : region.introZh;
     <p class="eyebrow">{lang === 'en' ? 'Region' : '地域'}</p>
     <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">{name}</h1>
     <p class="hero-copy">{intro}</p>
+    {essay && (
+      <p class="region-essay-link">
+        <span>{essayDek}</span>
+        <a href={`https://cnsex.org${prefix}/regions/${region.key}/`}>
+          {lang === 'en' ? 'Read the full region essay' : '读完整地域导言'} →
+        </a>
+      </p>
+    )}
 
     {stories.length > 0 ? (
       <div class="grid card-grid">

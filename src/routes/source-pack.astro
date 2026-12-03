@@ -1,0 +1,23 @@
+---
+import EditorialDetail from '../components/EditorialDetail.astro';
+import { getSourcePack, getSourcePacks } from '../editorial';
+
+export function getStaticPaths() {
+  return getSourcePacks().map((entry) => ({ params: { pack: entry.slug }, props: { pack: entry.slug } }));
+}
+
+const { pack } = Astro.props;
+const entry = getSourcePack(pack);
+if (!entry) throw new Error(`未知来源包：${pack}`);
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialDetail
+  entry={entry}
+  lang={lang}
+  eyebrowZh="来源包"
+  eyebrowEn="Source pack"
+  backHref={lang === 'en' ? '/en/source-packs/' : '/source-packs/'}
+  backZh="全部来源包"
+  backEn="All source packs"
+/>

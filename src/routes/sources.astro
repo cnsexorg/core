@@ -1,0 +1,112 @@
+---
+import Base from '../layouts/Base.astro';
+import { getPublishedStories, storyUrl } from '../content';
+import { regions } from '../taxonomy';
+import site from 'virtual:shan-you-mu/site';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const stories = getPublishedStories(site);
+const rows = stories.flatMap((story) =>
+  story.sources.map((source) => ({
+    story,
+    citation: source.citation,
+    url: source.url || '',
+    note: source.note || '',
+    primary: source.primary,
+    type: source.type,
+    search: `${story.title_zh} ${story.title_en} ${source.citation} ${source.note || ''}`.toLowerCase(),
+  })),
+);
+const deduped = Array.from(
+  new Map(rows.map((row) => [`${row.citation}|${row.url}`, row])).values(),
+).sort((a, b) => Number(b.primary) - Number(a.primary) || a.citation.localeCompare(b.citation, 'zh'));
+const groups = regions.map((region) => ({
+  region,
+  rows: deduped.filter((row) => row.story.culture === region.key),
+})).filter((group) => group.rows.length > 0);
+const coreLinks = [
+  { zh: 'UNESCO 非物质文化遗产名录', en: 'UNESCO Intangible Cultural Heritage', url: 'https://ich.unesco.org/en/lists' },
+  { zh: '美国国会图书馆数字馆藏', en: 'Library of Congress Digital Collections', url: 'https://www.loc.gov/collections/' },
+  { zh: 'Europeana', en: 'Europeana', url: 'https://www.europeana.eu/' },
+  { zh: '克利夫兰艺术博物馆开放访问', en: 'Cleveland Museum of Art Open Access', url: 'https://www.clevelandart.org/open-access' },
+  { zh: '大都会艺术博物馆开放访问', en: 'The Met Open Access', url: 'https://www.metmuseum.org/art/collection' },
+  { zh: '公共领域评论', en: 'The Public Domain Review', url: 'https://publicdomainreview.org/' },
+  { zh: 'Perseus 数字图书馆', en: 'Perseus Digital Library', url: 'https://www.perseus.tufts.edu/' },
+  { zh: 'OpenAlex', en: 'OpenAlex', url: 'https://openalex.org/' },
+];
+const title = lang === 'en' ? 'Source library' : '来源库';
+const intro = lang === 'en'
+  ? 'Every claim on this site should be traceable to a text, an archive, a museum record, or a piece of research. This index gathers the citations used across the stories; it is a finding aid, not a bibliography of everything worth reading.'
+  : '本站的每一处判断都应能回到一个文本、一份档案、一条馆藏记录或一项研究。这个索引汇总故事页使用的引用；它是查找工具，不是一份“应该读的全部书目”。';
+---
+
+<Base title={title} lang={lang}>
+  <section class="wrap section editorial-hero">
+    <p class="eyebrow">{lang === 'en' ? 'Evidence' : '证据'}</p>
+    <h1>{title}</h1>
+    <p class="hero-copy">{intro}</p>
+    <p class="source-summary">
+      {stories.length} {lang === 'en' ? 'stories' : '篇故事'} · {deduped.length} {lang === 'en' ? 'unique citations' : '条去重引用'} ·
+      {deduped.filter((row) => row.primary).length} {lang === 'en' ? 'primary sources' : '条一手来源'}
+    </p>
+  </section>
+
+  <section class="wrap section source-core">
+    <div class="section-head">
+      <h2>{lang === 'en' ? 'Core channels' : '核心渠道'}</h2>
+    </div>
+    <div class="source-core-grid">
+      {coreLinks.map((link) => (
+        <a href={link.url} target="_blank" rel="noopener">{lang === 'en' ? link.en : link.zh} ↗</a>
+      ))}
+    </div>
+  </section>
+
+  <section class="wrap section source-library">
+    <div class="source-filter">
+      <label for="source-search">{lang === 'en' ? 'Filter citations' : '筛选引用'}</label>
+      <input id="source-search" type="search" placeholder={lang === 'en' ? 'Title, author, archive…' : '标题、作者、档案馆……'} />
+      <span id="source-count">{deduped.length} {lang === 'en' ? 'entries' : '条'}</span>
+    </div>
+
+    {groups.map((group) => (
+      <details class="source-group" open>
+        <summary>
+          <span>{lang === 'en' ? group.region.nameEn : group.region.nameZh}</span>
+          <span>{group.rows.length}</span>
+        </summary>
+        <ol class="source-list">
+          {group.rows.map((row) => (
+            <li data-search={row.search}>
+              {row.primary && <span class="source-primary">{lang === 'en' ? 'Primary' : '一手'}</span>}
+              {row.url ? <a href={row.url} target="_blank" rel="noopener">{row.citation}</a> : row.citation}
+              {row.note && <span class="source-note">{row.note}</span>}
+              <a class="source-story" href={storyUrl(row.story, lang)}>
+                {lang === 'en' ? row.story.title_en || row.story.title_zh : row.story.title_zh}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </details>
+    ))}
+  </section>
+
+  <script>
+    const input = document.getElementById('source-search') as HTMLInputElement | null;
+    const count = document.getElementById('source-count');
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-search]'));
+    if (input) {
+      input.addEventListener('input', () => {
+        const query = input.value.trim().toLowerCase();
+        let visible = 0;
+        for (const item of items) {
+          const match = !query || (item.dataset.search || '').includes(query);
+          item.hidden = !match;
+          if (match) visible += 1;
+        }
+        if (count) count.textContent = `${visible} ${visible === 1 ? 'entry' : 'entries'}`;
+      });
+    }
+  </script>
+</Base>

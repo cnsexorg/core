@@ -1,0 +1,18 @@
+---
+import EditorialIndex from '../components/EditorialIndex.astro';
+import { getContemporaries } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialIndex
+  lang={lang}
+  eyebrowZh="当代"
+  eyebrowEn="Contemporary"
+  titleZh="还在继续的生活"
+  titleEn="Lives still in progress"
+  introZh="当代线只收有一手档案、口述史或当事人授权的内容。它不是新闻，也不是把真实人物写成传奇。"
+  introEn="The contemporary line includes only work grounded in primary archives, oral history, or the authorisation of the people involved. It is not news, and it does not turn real lives into legend."
+  entries={getContemporaries()}
+  basePath="/contemporary"
+/>

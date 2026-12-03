@@ -1,0 +1,18 @@
+---
+import EditorialIndex from '../components/EditorialIndex.astro';
+import { getMotifs } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialIndex
+  lang={lang}
+  eyebrowZh="意象"
+  eyebrowEn="Motifs"
+  titleZh="反复出现的十二个意象"
+  titleEn="Twelve recurring figures"
+  introZh="意象不是装饰，而是故事用来组织时间、身体与记忆的单位。每个意象页都从一个具体动作开始，再横向连接不同传统。"
+  introEn="Motifs are not decoration. They are the units through which stories organise time, bodies, and memory. Each page begins with a concrete action and then cuts across traditions."
+  entries={getMotifs()}
+  basePath="/motifs"
+/>

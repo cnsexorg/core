@@ -2,8 +2,9 @@
 import Base from '../layouts/Base.astro';
 import StoryCard from '../components/StoryCard.astro';
 import site from 'virtual:shan-you-mu/site';
-import { getStoriesForCollection } from '../content';
+import { getStoriesForCollection, renderMarkdown } from '../content';
 import { collectionsByDoor, getCollection } from '../taxonomy';
+import { getCollectionEssay } from '../editorial';
 
 export function getStaticPaths() {
   if (site.kind !== 'door' || !site.door) return [];
@@ -22,17 +23,16 @@ const collection = getCollection(door, collectionKey);
 if (!collection) throw new Error(`未知集合：${collectionKey}`);
 const stories = getStoriesForCollection(site, collectionKey);
 const name = lang === 'en' ? collection.nameEn : collection.nameZh;
+const essay = getCollectionEssay(door, collectionKey);
+const essayBody = essay ? (lang === 'en' ? essay.bodyEn || essay.bodyZh : essay.bodyZh || essay.bodyEn) : '';
+const essayHtml = essayBody ? renderMarkdown(essayBody) : '';
 ---
 
 <Base title={name} lang={lang}>
   <section class="wrap section" style="padding-top: 4rem;">
     <p class="eyebrow">{lang === 'en' ? 'Collection' : '集合'}</p>
     <h1 style="font-size: clamp(2.2rem, 5vw, 4rem); margin: 0; font-weight: 500; letter-spacing: -0.04em;">{name}</h1>
-    <p class="hero-copy">
-      {lang === 'en'
-        ? `${stories.length} stories gathered under this thread.`
-        : `这个集合目前收有 ${stories.length} 篇故事。`}
-    </p>
+    {essayHtml && <div class="editorial-body collection-intro" set:html={essayHtml} />}
 
     {stories.length > 0 ? (
       <div class="grid card-grid">

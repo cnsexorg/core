@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+import ImageFigure from './ImageFigure.astro';
+import StoryCard from './StoryCard.astro';
+import site from 'virtual:shan-you-mu/site';
+import { getImageById, getPublishedStories, renderMarkdown } from '../content';
+import type { EditorialEntry } from '../editorial';
+
+interface Props {
+  entry: EditorialEntry;
+  lang: 'zh' | 'en';
+  eyebrowZh: string;
+  eyebrowEn: string;
+  backHref: string;
+  backZh: string;
+  backEn: string;
+}
+
+const { entry, lang, eyebrowZh, eyebrowEn, backHref, backZh, backEn } = Astro.props;
+const prefix = lang === 'en' ? '/en' : '';
+const title = lang === 'en' ? entry.titleEn || entry.titleZh : entry.titleZh;
+const dek = lang === 'en' ? entry.dekEn || entry.dekZh || '' : entry.dekZh || entry.dekEn || '';
+const body = lang === 'en' ? entry.bodyEn || entry.bodyZh : entry.bodyZh || entry.bodyEn;
+const html = renderMarkdown(body);
+const image = entry.imageId ? getImageById(entry.imageId) : undefined;
+const ogImage = image?.files.og ? `https://images.cnsex.org/${image.files.og}` : undefined;
+const ogAlt = image ? (lang === 'en' ? image.alt_en : image.alt_zh) : '';
+const stories = entry.storyRefs && entry.storyRefs.length > 0
+  ? getPublishedStories(site).filter((story) => entry.storyRefs?.includes(story.id))
+  : [];
+const dateLabel = lang === 'en' ? entry.dateLabelEn || '' : entry.dateLabelZh || '';
+const typeLabel = lang === 'en' ? entry.objectTypeEn || '' : entry.objectTypeZh || '';
+const creditNote = lang === 'en' ? entry.creditNoteEn || '' : entry.creditNoteZh || '';
+const description = dek || body.replace(/[#>*_`\[\]()!-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+---
+
+<Base title={title} description={description} lang={lang} image={ogImage} imageAlt={ogAlt} type="article">
+  <article class:list={['wrap', 'editorial-detail', entry.imageId && 'has-plate']}>
+    <header class="editorial-detail-head">
+      <p class="eyebrow">{lang === 'en' ? eyebrowEn : eyebrowZh}</p>
+      <h1>{title}</h1>
+      {dek && <p class="editorial-dek">{dek}</p>}
+      {(typeLabel || dateLabel) && (
+        <p class="editorial-meta">{[typeLabel, dateLabel].filter(Boolean).join(' · ')}</p>
+      )}
+    </header>
+
+    {entry.imageId && <ImageFigure id={entry.imageId} lang={lang} />}
+
+    <div class="editorial-body" set:html={html} />
+
+    {creditNote && <p class="editorial-credit-note">{creditNote}</p>}
+
+    {stories.length > 0 && (
+      <section class="editorial-related">
+        <div class="section-head">
+          <h2>{lang === 'en' ? 'Stories in this room' : '相关的故事'}</h2>
+        </div>
+        <div class="grid card-grid">
+          {stories.map((story) => <StoryCard story={story} lang={lang} />)}
+        </div>
+      </section>
+    )}
+
+    {entry.links && entry.links.length > 0 && (
+      <section class="editorial-links">
+        <h2>{lang === 'en' ? 'Further reading' : '延伸阅读'}</h2>
+        <ul>
+          {entry.links.map((link) => (
+            <li><a href={link.url}>{lang === 'en' ? link.labelEn : link.labelZh}</a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <p class="editorial-back"><a href={backHref}>← {lang === 'en' ? backEn : backZh}</a></p>
+  </article>
+</Base>

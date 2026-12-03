@@ -1,0 +1,23 @@
+---
+import EditorialDetail from '../components/EditorialDetail.astro';
+import { getRegionEssay, getRegionEssays } from '../editorial';
+
+export function getStaticPaths() {
+  return getRegionEssays().map((entry) => ({ params: { region: entry.key }, props: { region: entry.key } }));
+}
+
+const { region } = Astro.props;
+const entry = getRegionEssay(region);
+if (!entry) throw new Error(`未知地域导言：${region}`);
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialDetail
+  entry={{ ...entry, slug: entry.key }}
+  lang={lang}
+  eyebrowZh="地域"
+  eyebrowEn="Region"
+  backHref={lang === 'en' ? '/en/regions/' : '/regions/'}
+  backZh="全部地域"
+  backEn="All regions"
+/>

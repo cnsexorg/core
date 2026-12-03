@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import StoryCard from '../components/StoryCard.astro';
+import { getPublishedStories } from '../content';
+import { seriesDescriptions, seriesLabels } from '../taxonomy';
+import site from 'virtual:shan-you-mu/site';
+
+export function getStaticPaths() {
+  const keys = Array.from(new Set(getPublishedStories(site).map((story) => story.series).filter(Boolean)));
+  return keys.map((series) => ({ params: { series }, props: { series } }));
+}
+
+const { series } = Astro.props;
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const label = seriesLabels[series] || { zh: series, en: series };
+const description = seriesDescriptions[series];
+const stories = getPublishedStories(site)
+  .filter((story) => story.series === series)
+  .sort((a, b) => (a.series_order || 0) - (b.series_order || 0) || a.collection_order - b.collection_order);
+const title = lang === 'en' ? label.en : label.zh;
+---
+
+<Base title={title} lang={lang}>
+  <section class="wrap section editorial-hero">
+    <p class="eyebrow">{lang === 'en' ? 'Story cycle' : '故事环'}</p>
+    <h1>{title}</h1>
+    <p class="hero-copy">
+      {description
+        ? (lang === 'en' ? description.en : description.zh)
+        : (lang === 'en'
+          ? 'The episodes are arranged as a reading sequence, not as a list of adaptations. Read them in order, or begin with the one that belongs to your door.'
+          : '这里的篇目按阅读顺序排列，不是改编列表。可以顺序读，也可以从属于你常走的那道门的一篇开始。')}
+    </p>
+  </section>
+
+  <section class="wrap section">
+    <div class="grid card-grid">
+      {stories.map((story) => <StoryCard story={story} lang={lang} />)}
+    </div>
+    <p class="editorial-back"><a href={`${prefix}/series/`}>← {lang === 'en' ? 'All cycles' : '全部故事环'}</a></p>
+  </section>
+</Base>

@@ -1,0 +1,23 @@
+---
+import EditorialDetail from '../components/EditorialDetail.astro';
+import { getArchiveLetter, getArchiveLetters } from '../editorial';
+
+export function getStaticPaths() {
+  return getArchiveLetters().map((entry) => ({ params: { letter: entry.slug }, props: { letter: entry.slug } }));
+}
+
+const { letter } = Astro.props;
+const entry = getArchiveLetter(letter);
+if (!entry) throw new Error(`未知档案书信：${letter}`);
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialDetail
+  entry={entry}
+  lang={lang}
+  eyebrowZh="档案书信"
+  eyebrowEn="Archive letter"
+  backHref={lang === 'en' ? '/en/archive/' : '/archive/'}
+  backZh="全部档案书信"
+  backEn="All archive letters"
+/>

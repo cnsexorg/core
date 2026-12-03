@@ -1,0 +1,23 @@
+---
+import EditorialDetail from '../components/EditorialDetail.astro';
+import { getObject, getObjects } from '../editorial';
+
+export function getStaticPaths() {
+  return getObjects().map((entry) => ({ params: { object: entry.slug }, props: { object: entry.slug } }));
+}
+
+const { object } = Astro.props;
+const entry = getObject(object);
+if (!entry) throw new Error(`未知物件：${object}`);
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialDetail
+  entry={entry}
+  lang={lang}
+  eyebrowZh="物件传记"
+  eyebrowEn="Object biography"
+  backHref={lang === 'en' ? '/en/objects/' : '/objects/'}
+  backZh="全部物件"
+  backEn="All objects"
+/>

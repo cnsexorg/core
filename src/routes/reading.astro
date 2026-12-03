@@ -1,0 +1,54 @@
+---
+import Base from '../layouts/Base.astro';
+import { getArchiveLetters, getContemporaries, getMotifs, getObjects, getPaths, getPerformances, getRegionEssays, getSourcePacks } from '../editorial';
+import { getPublishedStories } from '../content';
+import site from 'virtual:shan-you-mu/site';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const stories = getPublishedStories(site);
+const regions = getRegionEssays();
+const paths = getPaths();
+const motifs = getMotifs();
+const objects = getObjects();
+const archive = getArchiveLetters();
+const performances = getPerformances();
+const contemporary = getContemporaries();
+const packs = getSourcePacks();
+const title = lang === 'en' ? 'Reading room' : '阅读室';
+const intro = lang === 'en'
+  ? 'The stories are the collection. This room is the apparatus: regions, paths, motifs, objects, letters, performance, sources, and the method that holds them together.'
+  : '故事是藏品，这里是读法：地域、路径、意象、物件、书信、表演、来源，以及把它们组织起来的方法。';
+const items = [
+  { href: `${prefix}/regions/`, zh: '地域', en: 'Regions', count: regions.length, noteZh: '九个地域的历史、语言与婚姻制度', noteEn: 'History, language, and marriage across nine regions' },
+  { href: `${prefix}/paths/`, zh: '路径', en: 'Paths', count: paths.length, noteZh: '八条穿过四道门的阅读路线', noteEn: 'Eight reading routes across the four doors' },
+  { href: `${prefix}/motifs/`, zh: '意象', en: 'Motifs', count: motifs.length, noteZh: '信、战争、河、墓、花园等反复出现的意象', noteEn: 'Letters, war, rivers, tombs, gardens, and other recurring figures' },
+  { href: `${prefix}/objects/`, zh: '物件', en: 'Objects', count: objects.length, noteZh: '让物自己说话的短传记', noteEn: 'Short biographies of things that carry a story' },
+  { href: `${prefix}/archive/`, zh: '档案书信', en: 'Archive letters', count: archive.length, noteZh: '信纸、邮戳、审查与等待', noteEn: 'Paper, postmarks, censorship, and waiting' },
+  { href: `${prefix}/performance/`, zh: '歌与表演', en: 'Song & performance', count: performances.length, noteZh: '故事被唱、被演、被听的方式', noteEn: 'How stories are sung, staged, and heard' },
+  { href: `${prefix}/contemporary/`, zh: '当代', en: 'Contemporary', count: contemporary.length, noteZh: '有档案与口述史支撑的当代生活', noteEn: 'Contemporary lives documented in archives and oral history' },
+  { href: `${prefix}/source-packs/`, zh: '来源包', en: 'Source packs', count: packs.length, noteZh: '尚未写成故事的候选题与文本入口', noteEn: 'Candidate subjects and textual entry points not yet written as stories' },
+  { href: `${prefix}/method/`, zh: '方法', en: 'Method', count: 1, noteZh: '选故事、用来源、做翻译、处理敏感内容', noteEn: 'Selection, sourcing, translation, and sensitivity' },
+  { href: `${prefix}/sources/`, zh: '来源库', en: 'Source library', count: stories.reduce((sum, story) => sum + story.sources.length, 0), noteZh: '全站引用的可筛选索引', noteEn: 'A filterable index of the works cited across the site' },
+];
+---
+
+<Base title={title} lang={lang}>
+  <section class="wrap section editorial-hero">
+    <p class="eyebrow">{lang === 'en' ? 'The apparatus' : '读法与证据'}</p>
+    <h1>{title}</h1>
+    <p class="hero-copy">{intro}</p>
+  </section>
+
+  <section class="wrap section">
+    <div class="reading-room-grid">
+      {items.map((item) => (
+        <a class="reading-room-card" href={item.href}>
+          <span class="reading-room-count">{String(item.count).padStart(2, '0')}</span>
+          <h2>{lang === 'en' ? item.en : item.zh}</h2>
+          <p>{lang === 'en' ? item.noteEn : item.noteZh}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>

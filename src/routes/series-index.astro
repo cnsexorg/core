@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import { getPublishedStories } from '../content';
+import { seriesDescriptions, seriesLabels } from '../taxonomy';
+import site from 'virtual:shan-you-mu/site';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const stories = getPublishedStories(site).filter((story) => story.series);
+const groups = Array.from(new Set(stories.map((story) => story.series))).map((key) => ({
+  key,
+  label: seriesLabels[key] || { zh: key, en: key },
+  description: seriesDescriptions[key],
+  stories: stories.filter((story) => story.series === key),
+}));
+const title = lang === 'en' ? 'Story cycles' : '故事环';
+---
+
+<Base title={title} lang={lang}>
+  <section class="wrap section editorial-hero">
+    <p class="eyebrow">{lang === 'en' ? 'Cycles' : '故事环'}</p>
+    <h1>{title}</h1>
+    <p class="hero-copy">
+      {lang === 'en'
+        ? 'Some stories are not single tales but cycles: the same persons, places, and objects return in different episodes. These pages put the scattered episodes back into reading order.'
+        : '有些故事不是单篇，而是故事环：同一批人物、地点与物件在不同篇章里反复出现。这里把散落的篇目重新排成阅读顺序。'}
+    </p>
+  </section>
+
+  <section class="wrap section">
+    <div class="reading-list">
+      {groups.map((group, index) => (
+        <a class="reading-card" href={`${prefix}/series/${group.key}/`}>
+          <div class="reading-card-meta"><span class="reading-number">{String(index + 1).padStart(2, '0')}</span><span>{group.stories.length} {lang === 'en' ? 'stories' : '篇'}</span></div>
+          <h2>{lang === 'en' ? group.label.en : group.label.zh}</h2>
+          <p>{group.description ? (lang === 'en' ? group.description.en : group.description.zh) : group.stories.slice(0, 3).map((story) => lang === 'en' ? story.title_en || story.title_zh : story.title_zh).join(' · ')}</p>
+          <span class="reading-arrow" aria-hidden="true">→</span>
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>

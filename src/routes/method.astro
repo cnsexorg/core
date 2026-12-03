@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import { getMethod } from '../editorial';
+import { renderMarkdown } from '../content';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const method = getMethod();
+const title = lang === 'en' ? method.titleEn : method.titleZh;
+const body = lang === 'en' ? method.bodyEn || method.bodyZh : method.bodyZh;
+const html = renderMarkdown(body);
+const updated = lang === 'en' ? method.updatedEn || method.updatedZh || '' : method.updatedZh || method.updatedEn || '';
+---
+
+<Base title={title} lang={lang}>
+  <article class="wrap editorial-detail method-page">
+    <header class="editorial-detail-head">
+      <p class="eyebrow">{lang === 'en' ? 'Method' : '方法'}</p>
+      <h1>{title}</h1>
+      {updated && <p class="editorial-meta">{updated}</p>}
+    </header>
+    <div class="editorial-body" set:html={html} />
+    <nav class="method-nav">
+      <a href={`${prefix}/sources/`}>{lang === 'en' ? 'Source library' : '来源库'} →</a>
+      <a href={`${prefix}/about/`}>{lang === 'en' ? 'About the project' : '关于本站'} →</a>
+      <a href={`${prefix}/credits/`}>{lang === 'en' ? 'Credits' : '致谢'} →</a>
+    </nav>
+  </article>
+</Base>

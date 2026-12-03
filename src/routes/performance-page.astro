@@ -1,0 +1,23 @@
+---
+import EditorialDetail from '../components/EditorialDetail.astro';
+import { getPerformance, getPerformances } from '../editorial';
+
+export function getStaticPaths() {
+  return getPerformances().map((entry) => ({ params: { performance: entry.slug }, props: { performance: entry.slug } }));
+}
+
+const { performance } = Astro.props;
+const entry = getPerformance(performance);
+if (!entry) throw new Error(`未知表演页：${performance}`);
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialDetail
+  entry={entry}
+  lang={lang}
+  eyebrowZh="歌与表演"
+  eyebrowEn="Song & performance"
+  backHref={lang === 'en' ? '/en/performance/' : '/performance/'}
+  backZh="全部歌与表演"
+  backEn="All song & performance"
+/>

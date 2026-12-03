@@ -143,10 +143,55 @@ export const regions: Region[] = [
     introZh: '从原住民口传到移民文学，美洲的爱情故事常与拓殖、离散和重新命名有关。',
     introEn: 'From Indigenous oral traditions to migrant literature, love stories in the Americas are often entangled with colonization, diaspora, and renaming.',
   },
+  {
+    key: 'southeast-asia',
+    nameZh: '东南亚',
+    nameEn: 'Southeast Asia',
+    introZh: '季风海路、上座部佛教与宫廷—村社秩序，把东南亚的爱情叙事写成诗体、唱本与司法案例，而不是单纯的私情。',
+    introEn: 'Monsoon routes, Theravada Buddhism, and court–village order turn love in Southeast Asia into verse, performance, and legal case rather than private romance alone.',
+  },
+  {
+    key: 'caucasus-central-asia',
+    nameZh: '高加索与中亚',
+    nameEn: 'Caucasus & Central Asia',
+    introZh: '从黑海到天山，史诗、苏菲诗与山地盟约让爱情同时成为荣誉、款待与政治同盟的语言。',
+    introEn: 'From the Black Sea to the Tien Shan, epic, Sufi verse, and mountain covenant make love a language of honour, hospitality, and political alliance.',
+  },
 ];
 
-export const eras = [
-  { key: 'ancient', nameZh: '古代', nameEn: 'Ancient' },
+export const seriesLabels: Record<string, { zh: string; en: string }> = {
+  genji: { zh: '源氏物语环', en: 'The Genji Cycle' },
+  troy: { zh: '特洛伊环', en: 'The Trojan Cycle' },
+  arthurian: { zh: '亚瑟王环', en: 'The Arthurian Cycle' },
+  mahabharata: { zh: '摩诃婆罗多环', en: 'The Mahabharata Cycle' },
+  shahnameh: { zh: '列王纪环', en: 'The Shahnameh Cycle' },
+  'journey-to-the-west': { zh: '西游环', en: 'The Journey to the West Cycle' },
+};
+
+export const seriesDescriptions: Record<string, { zh: string; en: string }> = {
+  genji: {
+    zh: '十二篇，按人物与季节的次序重排。它们不是《源氏物语》的缩写，而是从一部十一世纪物语里抽出的十二个位置：初见、禁忌、等待、婚礼、晚年、死亡与遗物。',
+    en: 'Twelve episodes arranged by person and season. They are not a summary of The Tale of Genji but twelve positions cut from an eleventh-century narrative: first sight, prohibition, waiting, wedding, later years, death, and relic.',
+  },
+  troy: {
+    zh: '特洛伊不是一座城，而是一组关于美、盟约、战争与归返的叙事。五篇从婚礼、私奔、城破、归来到考古，追问同一件事：谁有权力把一个人带走。',
+    en: 'Troy is not a city but a set of narratives about beauty, oath, war, and return. Five pieces move from wedding to elopement, sack, homecoming, and archaeology, asking one question: who has the power to take a person away?',
+  },
+  arthurian: {
+    zh: '亚瑟王传统里的忠诚与欲望。两篇，一篇写兰斯洛特与桂妮薇儿，一篇写特里斯坦与伊索尔德；它们都把“骑士之爱”写成制度内部的裂缝。',
+    en: 'Loyalty and desire in the Arthurian tradition. Two pieces, one on Lancelot and Guinevere, one on Tristan and Isolde, both writing “courtly love” as a crack inside an institution.',
+  },
+  mahabharata: {
+    zh: '三部《摩诃婆罗多》的边角：贡蒂的婚约、黑公主的选婿、五个丈夫的家。史诗里的爱情从不只是私事，它要穿过家族、战争与法。',
+    en: 'Three edges of the Mahabharata: Kunti’s marriage, Draupadi’s swayamvara, and the house of five husbands. Love in the epic is never private; it must pass through family, war, and dharma.',
+  },
+  shahnameh: {
+    zh: '《列王纪》里的两篇：扎尔与鲁达贝的相爱，以及鲁达贝的哀歌。它们把预言、家族、死亡与记忆放在同一条史诗线上。',
+    en: 'Two pieces from the Shahnameh: the love of Zal and Rudabeh, and Rudabeh’s elegy. They place prophecy, family, death, and memory on the same epic line.',
+  },
+};
+
+export const eras = [  { key: 'ancient', nameZh: '古代', nameEn: 'Ancient' },
   { key: 'medieval', nameZh: '中世纪', nameEn: 'Medieval' },
   { key: 'early-modern', nameZh: '近世', nameEn: 'Early Modern' },
   { key: 'modern', nameZh: '现代', nameEn: 'Modern' },
@@ -154,6 +199,18 @@ export const eras = [
 ] as const;
 
 export const motifLabels: Record<string, { zh: string; en: string }> = {
+  marriage: { zh: '婚姻', en: 'Marriage' },
+  letters: { zh: '书信', en: 'Letters' },
+  war: { zh: '战争', en: 'War' },
+  exile: { zh: '流亡', en: 'Exile' },
+  'first-sight': { zh: '初见', en: 'First Sight' },
+  river: { zh: '河', en: 'River' },
+  death: { zh: '死亡', en: 'Death' },
+  tomb: { zh: '墓', en: 'Tomb' },
+  return: { zh: '归返', en: 'Return' },
+  memory: { zh: '记忆', en: 'Memory' },
+  wedding: { zh: '婚礼', en: 'Wedding' },
+  garden: { zh: '花园', en: 'Garden' },
   'milky-way': { zh: '银河', en: 'Milky Way' },
   weaving: { zh: '织作', en: 'Weaving' },
   cowherd: { zh: '牧牛', en: 'Cowherd' },

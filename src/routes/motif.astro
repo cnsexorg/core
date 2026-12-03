@@ -1,0 +1,23 @@
+---
+import EditorialDetail from '../components/EditorialDetail.astro';
+import { getMotif, getMotifs } from '../editorial';
+
+export function getStaticPaths() {
+  return getMotifs().map((entry) => ({ params: { motif: entry.slug }, props: { motif: entry.slug } }));
+}
+
+const { motif } = Astro.props;
+const entry = getMotif(motif);
+if (!entry) throw new Error(`未知意象：${motif}`);
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+---
+
+<EditorialDetail
+  entry={entry}
+  lang={lang}
+  eyebrowZh="意象"
+  eyebrowEn="Motif"
+  backHref={lang === 'en' ? '/en/motifs/' : '/motifs/'}
+  backZh="全部意象"
+  backEn="All motifs"
+/>

@@ -13,7 +13,7 @@ import {
   storyDescription,
   storyTitle,
 } from '../content';
-import { getMotifLabel, getRegion } from '../taxonomy';
+import { getMotifLabel, getRegion, seriesLabels } from '../taxonomy';
 
 export function getStaticPaths() {
   if (site.kind !== 'door') return [];
@@ -58,6 +58,22 @@ const meta = lang === 'en'
   : [natureLabel?.zh, collectionName, story.year_label, story.place, regionName].filter(Boolean).join(' · ');
 const description = storyDescription(story, lang);
 const hero = story.image_ids.length > 0 ? getImageById(story.image_ids[0]) : undefined;
+const storyImages = story.image_ids.map((id) => getImageById(id)).filter(Boolean);
+const series = story.series ? seriesLabels[story.series] : undefined;
+const seriesName = series ? (lang === 'en' ? series.en : series.zh) : '';
+const originalLanguage = story.original_language;
+const textualWitness = story.textual_witness || (lang === 'en'
+  ? 'The page relies on the primary source and independent studies listed below; a later manuscript is not presented as the earliest text.'
+  : '本页依据下方 primary 来源与独立研究；不把后世写本冒充最初版本。');
+const translationNote = story.translation_note || (lang === 'en'
+  ? 'The English is an editorial retelling, not a literal translation; short quotations are checked against the edition named in the notes.'
+  : '英文为编辑性重述，不是逐字译本；短引文核对至所注版本。');
+const imageNote = story.image_note || (lang === 'en'
+  ? 'Images are museum or archive objects and historical images. Unless otherwise noted, they are not photographs of the narrated scene.'
+  : '页面图像为博物馆/档案馆藏品或历史图像；除非另注，不作叙事现场照片。');
+const originalLanguageNote = originalLanguage || (lang === 'en'
+  ? 'No single original is posited; see the version noted in the sources below.'
+  : '不指定单一原文；见下方来源所注版本。');
 const ogImage = hero?.files.og ? `https://images.cnsex.org/${hero.files.og}` : undefined;
 const ogAlt = hero ? (lang === 'en' ? hero.alt_en : hero.alt_zh) : '';
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? `https://${site.domain}`).href;
@@ -127,6 +143,43 @@ const jsonLd = JSON.stringify({
         {story.motifs.map((motif) => <span class="tag">{getMotifLabel(motif, lang)}</span>)}
       </div>
     )}
+
+    <details class="edition">
+      <summary>{lang === 'en' ? 'Edition & images' : '版本与图像'}</summary>
+      <div class="edition-body">
+        <p>
+          {lang === 'en'
+            ? 'This page is an editorial retelling, not a scholarly edition or a literal translation. Quotations, where they appear, are checked against the edition named in the note; scenes and dialogue are reconstructed from the sources listed below.'
+            : '本页是编辑性重述，不是学术校勘本，也不是逐字直译。文中的短引文均核对至所注版本；场景与对白依据下列来源重构，不把后世想象写成现场记录。'}
+        </p>
+        <dl>
+          <dt>{lang === 'en' ? 'Original language' : '原文语言'}</dt><dd>{originalLanguageNote}</dd>
+          <dt>{lang === 'en' ? 'Textual witness' : '文本见证'}</dt><dd>{textualWitness}</dd>
+          <dt>{lang === 'en' ? 'Translation / retelling' : '译本与重述'}</dt><dd>{translationNote}</dd>
+          <dt>{lang === 'en' ? 'Image note' : '图像说明'}</dt><dd>{imageNote}</dd>
+          {seriesName && (
+            <>
+              <dt>{lang === 'en' ? 'Cycle' : '故事环'}</dt>
+              <dd>
+                <a href={`https://cnsex.org${prefix}/series/${story.series}/`}>{seriesName}</a>
+              </dd>
+            </>
+          )}
+        </dl>
+        {storyImages.length > 0 && (
+          <ul class="edition-images">
+            {storyImages.map((image) => image && (
+              <li>
+                <a href={image.source_url} target="_blank" rel="noopener">
+                  {lang === 'en' ? image.title : image.title_zh || image.title}
+                </a>
+                {' — '}{image.credit}{image.date ? `, ${image.date}` : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
 
     {related.length > 0 && (
       <section class="section" style="padding-bottom: 0;">

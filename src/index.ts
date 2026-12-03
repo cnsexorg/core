@@ -1,6 +1,28 @@
 export { defineSiteConfig, type SiteConfig } from './site';
 export type { DoorKey, Language, SiteKind } from './types';
-export { doors, collectionsByDoor, allCollections, regions, eras, getCollection, getRegion } from './taxonomy';
+export { doors, collectionsByDoor, allCollections, regions, eras, seriesLabels, getCollection, getRegion } from './taxonomy';
 export type { Collection, Region } from './taxonomy';
 export { storyMetaSchema, imageSchema, validateStoryMeta } from './schema';
 export type { StoryMeta, ImageMeta } from './schema';
+export {
+  getRegionEssays,
+  getRegionEssay,
+  getCollectionEssays,
+  getCollectionEssay,
+  getPaths,
+  getPath,
+  getMotifs,
+  getMotif,
+  getObjects,
+  getObject,
+  getArchiveLetters,
+  getArchiveLetter,
+  getPerformances,
+  getPerformance,
+  getContemporaries,
+  getContemporary,
+  getMethod,
+  getSourcePacks,
+  getSourcePack,
+} from './editorial';
+export type { EditorialEntry, EditorialLink, RegionEssay, CollectionEssay, MethodEssay } from './editorial';

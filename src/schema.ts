@@ -9,6 +9,8 @@ export const cultureKeys = [
   'east-asia',
   'africa',
   'americas',
+  'southeast-asia',
+  'caucasus-central-asia',
 ] as const;
 export const eraKeys = ['ancient', 'medieval', 'early-modern', 'modern', 'contemporary'] as const;
 export const bondKeys = ['romantic', 'family', 'friendship', 'devotion', 'homeland', 'self'] as const;
@@ -41,7 +43,7 @@ export const storyMetaSchema = z
     title_en: z.string().default(''),
     door: z.enum(doorKeys),
     collection: z.string().min(1),
-    collection_order: z.number().int().min(1).max(10).default(1),
+    collection_order: z.number().int().min(1).max(99).default(1),
     culture: z.enum(cultureKeys),
     place: z.string().default(''),
     era: z.enum(eraKeys),
@@ -53,6 +55,12 @@ export const storyMetaSchema = z
     sources: z.array(sourceSchema).default([]),
     image_ids: z.array(z.string()).default([]),
     image_plan: z.array(z.string()).optional(),
+    series: z.string().default(''),
+    series_order: z.number().int().default(0),
+    original_language: z.string().default(''),
+    textual_witness: z.string().default(''),
+    translation_note: z.string().default(''),
+    image_note: z.string().default(''),
     sensitivity: z.enum(sensitivityKeys).default('none'),
     content_note_zh: z.string().default(''),
     content_note_en: z.string().default(''),
