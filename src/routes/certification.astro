@@ -1,0 +1,107 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCertification } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const doc = getCertification();
+const title = lang === 'en' ? doc.titleEn : doc.titleZh;
+const status = lang === 'en' ? doc.statusLabelEn : doc.statusLabelZh;
+const intro = lang === 'en' ? doc.introEn : doc.introZh;
+const method = lang === 'en' ? doc.methodEn : doc.methodZh;
+const updated = lang === 'en' ? doc.updatedEn : doc.updatedZh;
+const labels = {
+  coverage: lang === 'en' ? 'Coverage' : '覆盖',
+  stories: lang === 'en' ? 'Stories' : '故事',
+  claims: lang === 'en' ? 'Claims in ledger' : 'claims 记录',
+  internal: lang === 'en' ? 'Internal cross-read' : '内部交叉审读',
+  externalStory: lang === 'en' ? 'External, story-level' : '外部审读（故事级）',
+  externalBatch: lang === 'en' ? 'External, tradition batch' : '外部审读（传统批次）',
+  images: lang === 'en' ? 'Image records' : '图像记录',
+  museum: lang === 'en' ? 'With museum record' : '有馆藏记录',
+  accession: lang === 'en' ? 'With accession number' : '有入藏号',
+  named: lang === 'en' ? 'Named creator' : '具名作者',
+  anonymous: lang === 'en' ? 'Anonymous attribution' : '馆藏匿名著录',
+  unidentified: lang === 'en' ? 'Catalogued as unidentified' : '馆藏著录作者未详',
+  missing: lang === 'en' ? 'Missing creator' : '漏记作者',
+  committee: lang === 'en' ? 'Certification committee' : '认证委员会',
+  reader: lang === 'en' ? 'Reader panel pilot' : '读者面板试点',
+  benchmark: lang === 'en' ? 'Benchmark frame' : '基准对照框架',
+  open: lang === 'en' ? 'Open items' : '仍开放的边界',
+  signature: lang === 'en' ? 'Record hash' : '记录哈希',
+};
+---
+<Base title={title} lang={lang}>
+  <section class="wrap section editorial-hero">
+    <p class="eyebrow">{lang === 'en' ? 'Certification' : '认证与审读'}</p>
+    <h1>{title}</h1>
+    <p class="hero-copy">{intro}</p>
+    <p class="source-summary"><strong>{status}</strong>{updated ? ` · ${lang === 'en' ? `Updated ${updated}` : `更新于 ${updated}`}` : ''}</p>
+  </section>
+
+  <section class="wrap section" style="max-width: 60rem;">
+    <div class="story-body">
+      <h2>{lang === 'en' ? 'Method' : '方法'}</h2>
+      <ul>
+        {method.map((item) => <li>{item}</li>)}
+      </ul>
+
+      <h2>{labels.coverage}</h2>
+      <dl class="image-meta">
+        <dt>{labels.stories}</dt><dd>{doc.coverage.stories}</dd>
+        <dt>{labels.claims}</dt><dd>{doc.coverage.claims}</dd>
+        <dt>{labels.internal}</dt><dd>{doc.coverage.internal_cross_read}</dd>
+        <dt>{labels.externalStory}</dt><dd>{doc.coverage.external_story_level}</dd>
+        <dt>{labels.externalBatch}</dt><dd>{doc.coverage.external_tradition_batch}</dd>
+        <dt>{labels.images}</dt><dd>{doc.coverage.images.total}</dd>
+        <dt>{labels.museum}</dt><dd>{doc.coverage.images.with_museum}</dd>
+        <dt>{labels.accession}</dt><dd>{doc.coverage.images.with_accession}</dd>
+        <dt>{labels.named}</dt><dd>{doc.coverage.images.named_creator}</dd>
+        <dt>{labels.anonymous}</dt><dd>{doc.coverage.images.anonymous_attribution}</dd>
+        <dt>{labels.unidentified}</dt><dd>{doc.coverage.images.unidentified_creator}</dd>
+        <dt>{labels.missing}</dt><dd>{doc.coverage.images.missing_creator}</dd>
+      </dl>
+
+      <h2>{labels.committee}</h2>
+      <div class="correction-list">
+        {doc.committee.map((member) => (
+          <article class="correction-entry">
+            <h3>{lang === 'en' ? member.roleEn : member.roleZh} · {lang === 'en' ? member.nameEn : member.name}</h3>
+            <p>{lang === 'en' ? member.statementEn : member.statementZh}</p>
+            <p class="source-summary">{member.date} · {labels.signature}: <code>{member.signature.slice(0, 16)}…</code></p>
+          </article>
+        ))}
+      </div>
+
+      <h2>{labels.reader}</h2>
+      <p>{doc.readerPanel.type}</p>
+      <ul>
+        {doc.readerPanel.profiles.map((profile) => <li>{profile}</li>)}
+      </ul>
+      <ul>
+        {doc.readerPanel.findings.map((finding) => <li>{finding}</li>)}
+      </ul>
+      <p class="source-summary">{doc.readerPanel.limitations}</p>
+
+      <h2>{labels.benchmark}</h2>
+      <p>{doc.benchmark.type}</p>
+      <ul>
+        {doc.benchmark.reference_points.map((point) => <li>{point}</li>)}
+      </ul>
+      <p>{doc.benchmark.finding}</p>
+
+      <h2>{labels.open}</h2>
+      <ul>
+        {doc.openItems.map((item) => <li>{item}</li>)}
+      </ul>
+
+      <p class="source-summary">{lang === 'en' ? doc.limitationsEn : doc.limitationsZh}</p>
+    </div>
+
+    <p style="margin-top: 2.5rem; font-family: var(--sans); font-size: 0.78rem;">
+      <a href={`${prefix}/standards/`}>{lang === 'en' ? 'Standards' : '编辑标准'} →</a>
+      {' · '}
+      <a href={`${prefix}/corrections/`}>{lang === 'en' ? 'Corrections' : '更正记录'} →</a>
+    </p>
+  </section>
+</Base>

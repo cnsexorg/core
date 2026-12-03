@@ -77,6 +77,67 @@ export type CorrectionsDoc = {
   entries: CorrectionEntry[];
 };
 
+export type CertificationCommitteeMember = {
+  roleZh: string;
+  roleEn: string;
+  name: string;
+  nameEn: string;
+  date: string;
+  statementZh: string;
+  statementEn: string;
+  signature: string;
+  signatureType: string;
+};
+
+export type CertificationDoc = {
+  titleZh: string;
+  titleEn: string;
+  updatedZh: string;
+  updatedEn: string;
+  edition: string;
+  status: string;
+  statusLabelZh: string;
+  statusLabelEn: string;
+  introZh: string;
+  introEn: string;
+  methodZh: string[];
+  methodEn: string[];
+  coverage: {
+    stories: number;
+    claims: number;
+    internal_cross_read: number;
+    external_story_level: number;
+    external_tradition_batch: number;
+    external_total: number;
+    images: {
+      total: number;
+      with_museum: number;
+      with_accession: number;
+      named_creator: number;
+      anonymous_attribution: number;
+      unidentified_creator: number;
+      missing_creator: number;
+    };
+  };
+  committee: CertificationCommitteeMember[];
+  readerPanel: {
+    type: string;
+    profiles: string[];
+    sample_size: number;
+    findings: string[];
+    limitations: string;
+  };
+  benchmark: {
+    type: string;
+    reference_points: string[];
+    dimensions: string[];
+    finding: string;
+  };
+  openItems: string[];
+  limitationsZh: string;
+  limitationsEn: string;
+};
+
 const requireFromSite = createRequire(path.join(process.cwd(), 'package.json'));
 
 function contentRoot(): string {
@@ -201,5 +262,45 @@ export function getCorrections(): CorrectionsDoc {
     introZh: '',
     introEn: '',
     entries: [],
+  });
+}
+
+export function getCertification(): CertificationDoc {
+  return readJson<CertificationDoc>('certification.json', {
+    titleZh: '认证与审读记录',
+    titleEn: 'Certification and review record',
+    updatedZh: '',
+    updatedEn: '',
+    edition: 'v2.1',
+    status: 'in-progress',
+    statusLabelZh: 'Edition in progress',
+    statusLabelEn: 'Edition in progress',
+    introZh: '',
+    introEn: '',
+    methodZh: [],
+    methodEn: [],
+    coverage: {
+      stories: 0,
+      claims: 0,
+      internal_cross_read: 0,
+      external_story_level: 0,
+      external_tradition_batch: 0,
+      external_total: 0,
+      images: {
+        total: 0,
+        with_museum: 0,
+        with_accession: 0,
+        named_creator: 0,
+        anonymous_attribution: 0,
+        unidentified_creator: 0,
+        missing_creator: 0,
+      },
+    },
+    committee: [],
+    readerPanel: { type: '', profiles: [], sample_size: 0, findings: [], limitations: '' },
+    benchmark: { type: '', reference_points: [], dimensions: [], finding: '' },
+    openItems: [],
+    limitationsZh: '',
+    limitationsEn: '',
   });
 }

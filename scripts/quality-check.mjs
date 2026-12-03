@@ -204,7 +204,11 @@ const orphanImages = imageList.filter((image) => !Array.isArray(image.story_refs
 const unownedImages = orphanImages.filter((image) => !image.archive_only);
 const imageRefs = new Set(imageList.flatMap((image) => Array.isArray(image.story_refs) ? image.story_refs : []));
 const missingCreator = imageList.filter((image) => !String(image.creator || '').trim() && image.creator_status !== 'unidentified').length;
-const unidentifiedCreator = imageList.filter((image) => !String(image.creator || '').trim() && image.creator_status === 'unidentified').length;
+const unidentifiedCreator = imageList.filter((image) => image.creator_status === 'unidentified').length;
+const namedCreator = imageList.filter((image) => image.creator_status === 'recorded' && !/^unidentified/i.test(String(image.creator || ''))).length;
+const anonymousAttribution = imageList.filter((image) => image.creator_status === 'recorded' && /^unidentified/i.test(String(image.creator || ''))).length;
+const withMuseum = imageList.filter((image) => String(image.museum || '').trim()).length;
+const withAccession = imageList.filter((image) => String(image.accession_number || '').trim()).length;
 const duplicateImageUrls = imageList.length - new Set(imageList.map((image) => image.source_url)).size;
 const motifReferences = rows.reduce((sum, row) => sum + (row.motifs || 0), 0);
 const uniqueMotifs = new Set(rows.flatMap((row) => row.motif_keys || [])).size;
@@ -243,6 +247,10 @@ const summary = {
     used_missing_title_zh: usedMissingImageTitleZh,
     missing_creator: missingCreator,
     unidentified_creator: unidentifiedCreator,
+    named_creator: namedCreator,
+    anonymous_attribution: anonymousAttribution,
+    with_museum: withMuseum,
+    with_accession: withAccession,
     duplicate_source_urls: duplicateImageUrls,
   },
   motifs: {
@@ -268,7 +276,7 @@ const md = [
   `中文均长：${summary.average_zh} 字；英文均长：${summary.average_en} 词`,
   `中文 <1400：${summary.under_1400_zh} 篇；英文 <900：${summary.under_900_en} 篇`,
   `双语元数据缺项：summary_zh ${summary.missing_summary_zh} / summary_en ${summary.missing_summary_en} / place_en ${summary.missing_place_en}`,
-  `图片：${summary.images.total} 张；在用 ${summary.images.in_use} 张；档案图 ${summary.images.archive_only} 张；未挂故事 ${summary.images.orphan} 张；缺 title_zh ${summary.images.missing_title_zh} 张（在用 ${summary.images.used_missing_title_zh} 张）；来源 URL 重复 ${summary.images.duplicate_source_urls} 条；作者未详 ${summary.images.unidentified_creator} 张；漏记作者 ${summary.images.missing_creator} 张`,
+  `图片：${summary.images.total} 张；在用 ${summary.images.in_use} 张；档案图 ${summary.images.archive_only} 张；未挂故事 ${summary.images.orphan} 张；缺 title_zh ${summary.images.missing_title_zh} 张（在用 ${summary.images.used_missing_title_zh} 张）；来源 URL 重复 ${summary.images.duplicate_source_urls} 条；具名作者 ${summary.images.named_creator} 张；馆藏匿名著录 ${summary.images.anonymous_attribution} 张；馆藏著录作者未详 ${summary.images.unidentified_creator} 张；漏记作者 ${summary.images.missing_creator} 张；馆藏字段 ${summary.images.with_museum} 张；入藏号 ${summary.images.with_accession} 张`,
   `Motif：${summary.motifs.references} 次引用 / ${summary.motifs.unique} 个唯一值`,
   '',
   '## 门槛',

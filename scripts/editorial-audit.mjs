@@ -95,6 +95,17 @@ if (fs.existsSync(imageFile)) {
   }
 }
 
+const imageList = [...imageRecords.values()];
+const imageStats = {
+  total: imageList.length,
+  with_museum: imageList.filter((image) => String(image.museum || '').trim()).length,
+  with_accession: imageList.filter((image) => String(image.accession_number || '').trim()).length,
+  named_creator: imageList.filter((image) => image.creator_status === 'recorded' && !/^unidentified/i.test(String(image.creator || ''))).length,
+  anonymous_attribution: imageList.filter((image) => image.creator_status === 'recorded' && /^unidentified/i.test(String(image.creator || ''))).length,
+  unidentified_creator: imageList.filter((image) => image.creator_status === 'unidentified').length,
+  missing_creator: imageList.filter((image) => !String(image.creator || '').trim() && image.creator_status !== 'unidentified').length,
+};
+
 const rows = [];
 for (const metaPath of walk(storiesDir)) {
   const dir = path.dirname(metaPath);
@@ -110,7 +121,7 @@ for (const metaPath of walk(storiesDir)) {
   const imageIds = Array.isArray(meta.image_ids) ? meta.image_ids : [];
   const images = imageIds.map((id) => imageRecords.get(id)).filter(Boolean);
   const missingCreator = images.filter((image) => !String(image.creator || '').trim() && image.creator_status !== 'unidentified').length;
-  const unidentifiedCreator = images.filter((image) => !String(image.creator || '').trim() && image.creator_status === 'unidentified').length;
+  const unidentifiedCreator = images.filter((image) => image.creator_status === 'unidentified').length;
   const editorialForm = zhCount > 2600 || enCount > 1600 ? 'long' : zhCount <= 1700 && enCount <= 950 ? 'short' : 'standard';
   const flags = [];
   if (sources.length < 3) flags.push('thin-sources');
@@ -180,8 +191,9 @@ const summary = {
   average_en: total ? Math.round(sums.en / total) : 0,
   average_sources: total ? Math.round((sums.sources / total) * 100) / 100 : 0,
   average_images: total ? Math.round((sums.images / total) * 100) / 100 : 0,
-  missing_creator: rows.reduce((sum, row) => sum + row.missingCreator, 0),
-  unidentified_creator: rows.reduce((sum, row) => sum + row.unidentifiedCreator, 0),
+  missing_creator: imageStats.missing_creator,
+  unidentified_creator: imageStats.unidentified_creator,
+  image_records: imageStats,
   under_1400_zh: rows.filter((row) => row.zh < 1400).length,
   under_900_en: rows.filter((row) => row.en < 900).length,
   editorial_forms: countBy('editorialForm'),
@@ -219,7 +231,7 @@ const md = [
   `- 故事：**${total}** 篇`,
   `- 中文均长：**${summary.average_zh}** 字；英文均长：**${summary.average_en}** 词`,
   `- 篇均来源：**${summary.average_sources}** 条；篇均图片：**${summary.average_images}** 张`,
-  `- 图片作者：已记录 ${sums.images - summary.unidentified_creator} 张次；明确标记“作者未详” ${summary.unidentified_creator} 张次；漏记 ${summary.missing_creator} 张次`,
+  `- 图片：${summary.image_records.total} 张；具名作者 ${summary.image_records.named_creator} 张；馆藏匿名著录 ${summary.image_records.anonymous_attribution} 张；馆藏著录作者未详 ${summary.image_records.unidentified_creator} 张；漏记 ${summary.image_records.missing_creator} 张；馆藏字段 ${summary.image_records.with_museum} 张；入藏号 ${summary.image_records.with_accession} 张`,
   `- 中文 <1400：**${summary.under_1400_zh}** 篇；英文 <900：**${summary.under_900_en}** 篇（仅诊断，不作门槛）`,
   `- 篇幅形态：short ${summary.editorial_forms.short || 0} / standard ${summary.editorial_forms.standard || 0} / long ${summary.editorial_forms.long || 0}`,
   '',

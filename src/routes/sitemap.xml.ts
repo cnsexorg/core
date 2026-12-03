@@ -28,7 +28,7 @@ export const GET: APIRoute = () => {
     for (const path of [
       '/', '/reading/', '/paths/', '/regions/', '/motifs/', '/objects/', '/archive/',
       '/performance/', '/contemporary/', '/series/', '/source-packs/', '/method/',
-      '/standards/', '/corrections/',
+      '/standards/', '/corrections/', '/certification/',
       '/sources/', '/map/', '/timeline/', '/about/', '/credits/',
     ]) add(path);
     for (const region of getRegionEssays()) add(`/regions/${region.key}/`);

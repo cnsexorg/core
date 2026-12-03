@@ -27,6 +27,7 @@ export {
   getSourcePack,
   getStandards,
   getCorrections,
+  getCertification,
 } from './editorial';
 export type {
   EditorialEntry,
@@ -38,4 +39,6 @@ export type {
   StandardsSection,
   CorrectionsDoc,
   CorrectionEntry,
+  CertificationDoc,
+  CertificationCommitteeMember,
 } from './editorial';
