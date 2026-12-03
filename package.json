@@ -13,7 +13,7 @@
     "./layouts/Base.astro": "./src/layouts/Base.astro"
   },
   "dependencies": {
-    "marked": "^16.4.1",
+    "marked": "^18.3.0",
     "zod": "^4.1.12"
   },
   "peerDependencies": {
