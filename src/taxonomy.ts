@@ -157,6 +157,20 @@ export const regions: Region[] = [
     introZh: '从黑海到天山，史诗、苏菲诗与山地盟约让爱情同时成为荣誉、款待与政治同盟的语言。',
     introEn: 'From the Black Sea to the Tien Shan, epic, Sufi verse, and mountain covenant make love a language of honour, hospitality, and political alliance.',
   },
+  {
+    key: 'pacific',
+    nameZh: '太平洋',
+    nameEn: 'The Pacific',
+    introZh: '航海、口传与跨岛亲属网络把太平洋的爱情故事写成路线、族谱与联盟，而不是孤岛上的私情。',
+    introEn: 'Voyaging, oral tradition, and cross-island kinship turn Pacific love stories into routes, genealogies, and alliances rather than private romance on a lone island.',
+  },
+  {
+    key: 'caribbean',
+    nameZh: '加勒比',
+    nameEn: 'The Caribbean',
+    introZh: '种植园、废奴、克里奥尔语与殖民婚姻法，让加勒比的爱情故事必须从财产与命名写起。',
+    introEn: 'Plantations, emancipation, Creole languages, and colonial marriage law mean Caribbean love stories must begin with property and naming.',
+  },
 ];
 
 export const seriesLabels: Record<string, { zh: string; en: string }> = {

@@ -11,6 +11,8 @@ export const cultureKeys = [
   'americas',
   'southeast-asia',
   'caucasus-central-asia',
+  'pacific',
+  'caribbean',
 ] as const;
 export const eraKeys = ['ancient', 'medieval', 'early-modern', 'modern', 'contemporary'] as const;
 export const bondKeys = ['romantic', 'family', 'friendship', 'devotion', 'homeland', 'self'] as const;
