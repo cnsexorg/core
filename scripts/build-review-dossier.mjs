@@ -204,6 +204,23 @@ const storyReviewEntries = Object.fromEntries(
     ]),
 );
 
+// The archive must expose every story, not only the fourteen story-level
+// deep reviews. `story_reviews` keeps the richer records (with source
+// checklists); `records` is the complete 358-entry index used by readers who
+// want to verify coverage story by story.
+const records = Object.fromEntries(
+  storyRows.map((row) => [
+    row.id,
+    {
+      scope: row.meta.review.scope,
+      reviewer_type: row.meta.review.reviewer_type,
+      date: row.meta.review.date,
+      note: row.meta.review.note,
+      note_en: row.meta.review.note_en,
+    },
+  ]),
+);
+
 const traditionReviewEntries = [...priorTraditionReviews.values()].map((review) => {
   const { scope, focus, ...rest } = review;
   return {
@@ -485,6 +502,7 @@ const dossier = {
     flags: flags.length,
   },
   story_reviews: storyReviewEntries,
+  records,
   tradition_reviews: traditionReviewEntries,
   corpus_review: {
     status: 'ai',
