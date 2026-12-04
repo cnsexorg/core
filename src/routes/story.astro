@@ -291,6 +291,20 @@ const jsonLd = JSON.stringify({
               <dt>{lang === 'en' ? 'Textual witness' : '文本见证'}</dt><dd>{textualWitness}</dd>
               <dt>{lang === 'en' ? 'Translation / retelling' : '译本与重述'}</dt><dd>{translationNote}</dd>
               <dt>{lang === 'en' ? 'Image note' : '图像说明'}</dt><dd>{imageNote}</dd>
+              {story.review && (
+                <>
+                  <dt>{lang === 'en' ? 'AI review' : 'AI 审读'}</dt>
+                  <dd>
+                    {story.review.scope === 'story'
+                      ? (lang === 'en' ? 'Story-level review' : '故事级审读')
+                      : story.review.scope === 'tradition-batch'
+                        ? (lang === 'en' ? 'Tradition-batch review' : '传统批次审读')
+                        : (lang === 'en' ? 'Full-text cross-read' : '全文交叉审读')}
+                    {' · '}{story.review.date}{' · '}
+                    <a href={`https://cnsex.org${prefix}/certification/`}>{lang === 'en' ? 'record' : '记录'}</a>
+                  </dd>
+                </>
+              )}
               {seriesName && (
                 <>
                   <dt>{lang === 'en' ? 'Cycle' : '故事环'}</dt>

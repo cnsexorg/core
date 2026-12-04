@@ -89,6 +89,17 @@ export type CertificationCommitteeMember = {
   signatureType: string;
 };
 
+export type CertificationGap = {
+  id: string;
+  labelZh: string;
+  labelEn: string;
+  status: 'resolved' | 'open' | 'out-of-scope';
+  noteZh: string;
+  noteEn: string;
+  ownerZh: string;
+  ownerEn: string;
+};
+
 export type CertificationDoc = {
   titleZh: string;
   titleEn: string;
@@ -105,10 +116,10 @@ export type CertificationDoc = {
   coverage: {
     stories: number;
     claims: number;
-    internal_cross_read: number;
-    external_story_level: number;
-    external_tradition_batch: number;
-    external_total: number;
+    ai_story_level: number;
+    ai_tradition_batch: number;
+    ai_corpus_read: number;
+    ai_total: number;
     images: {
       total: number;
       with_museum: number;
@@ -121,19 +132,30 @@ export type CertificationDoc = {
   };
   committee: CertificationCommitteeMember[];
   readerPanel: {
+    typeZh: string;
     type: string;
+    profilesZh: string[];
     profiles: string[];
     sample_size: number;
+    findingsZh: string[];
     findings: string[];
+    limitationsZh: string;
     limitations: string;
   };
   benchmark: {
+    typeZh: string;
     type: string;
+    reference_points_zh: string[];
     reference_points: string[];
+    dimensionsZh: string[];
     dimensions: string[];
+    resultZh: string;
+    result: string;
+    findingZh: string;
     finding: string;
   };
-  openItems: string[];
+  gapRegister: CertificationGap[];
+  openItems: { zh: string; en: string }[];
   limitationsZh: string;
   limitationsEn: string;
 };
@@ -267,14 +289,14 @@ export function getCorrections(): CorrectionsDoc {
 
 export function getCertification(): CertificationDoc {
   return readJson<CertificationDoc>('certification.json', {
-    titleZh: '认证与审读记录',
-    titleEn: 'Certification and review record',
+    titleZh: 'AI 审读与认证记录',
+    titleEn: 'AI review and certification record',
     updatedZh: '',
     updatedEn: '',
     edition: 'v2.1',
     status: 'in-progress',
-    statusLabelZh: 'Edition in progress',
-    statusLabelEn: 'Edition in progress',
+    statusLabelZh: '认证记录待生成',
+    statusLabelEn: 'Certification record pending',
     introZh: '',
     introEn: '',
     methodZh: [],
@@ -282,10 +304,10 @@ export function getCertification(): CertificationDoc {
     coverage: {
       stories: 0,
       claims: 0,
-      internal_cross_read: 0,
-      external_story_level: 0,
-      external_tradition_batch: 0,
-      external_total: 0,
+      ai_story_level: 0,
+      ai_tradition_batch: 0,
+      ai_corpus_read: 0,
+      ai_total: 0,
       images: {
         total: 0,
         with_museum: 0,
@@ -297,8 +319,30 @@ export function getCertification(): CertificationDoc {
       },
     },
     committee: [],
-    readerPanel: { type: '', profiles: [], sample_size: 0, findings: [], limitations: '' },
-    benchmark: { type: '', reference_points: [], dimensions: [], finding: '' },
+    readerPanel: {
+      typeZh: '',
+      type: '',
+      profilesZh: [],
+      profiles: [],
+      sample_size: 0,
+      findingsZh: [],
+      findings: [],
+      limitationsZh: '',
+      limitations: '',
+    },
+    benchmark: {
+      typeZh: '',
+      type: '',
+      reference_points_zh: [],
+      reference_points: [],
+      dimensionsZh: [],
+      dimensions: [],
+      resultZh: '',
+      result: '',
+      findingZh: '',
+      finding: '',
+    },
+    gapRegister: [],
     openItems: [],
     limitationsZh: '',
     limitationsEn: '',

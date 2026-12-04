@@ -86,6 +86,8 @@ export default function shanYouMu(options) {
           add('/en/corrections', 'corrections');
           add('/certification', 'certification');
           add('/en/certification', 'certification');
+          add('/status', 'status');
+          add('/en/status', 'status');
           add('/sources', 'sources');
           add('/en/sources', 'sources');
           add('/map', 'map');

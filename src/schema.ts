@@ -31,7 +31,9 @@ export const formKeys = [
 ] as const;
 export const sourceTypeKeys = ['history', 'literature', 'myth', 'oral', 'memoir'] as const;
 export const editorialFormKeys = ['short', 'standard', 'long'] as const;
-export const reviewStatusKeys = ['internal', 'external', 'community', 'pending'] as const;
+export const reviewStatusKeys = ['ai', 'internal', 'external', 'community', 'pending'] as const;
+export const reviewScopeKeys = ['story', 'tradition-batch', 'corpus'] as const;
+export const reviewReviewerTypeKeys = ['ai', 'human', 'community'] as const;
 export const statusKeys = [
   'idea',
   'sourced',
@@ -60,7 +62,10 @@ export const claimSchema = z.object({
 });
 
 export const reviewSchema = z.object({
-  status: z.enum(reviewStatusKeys).default('internal'),
+  status: z.enum(reviewStatusKeys).default('ai'),
+  reviewer_type: z.enum(reviewReviewerTypeKeys).default('ai'),
+  scope: z.enum(reviewScopeKeys).default('corpus'),
+  method: z.string().default(''),
   reviewers: z.array(z.string()).default([]),
   date: z.string().default(''),
   note: z.string().default(''),

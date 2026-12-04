@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCertification } from '../editorial';
+
+const lang = Astro.url.pathname.startsWith('/en') ? ('en' as const) : ('zh' as const);
+const prefix = lang === 'en' ? '/en' : '';
+const doc = getCertification();
+const title = lang === 'en' ? 'Status and gap register' : '状态与缺口表';
+const intro = lang === 'en'
+  ? 'This page is the public status of the edition. It separates what has been resolved, what remains open, and what is outside the scope the project owner chose. It is part of the review record, not a marketing page.'
+  : '这一页是版本的公开状态：把已解决、仍开放、以及项目负责人明确放在范围之外的事项分开。它属于审读记录，不是宣传页。';
+const labels = {
+  resolved: lang === 'en' ? 'Resolved' : '已解决',
+  open: lang === 'en' ? 'Open' : '开放',
+  out: lang === 'en' ? 'Out of scope' : '不在范围内',
+  status: lang === 'en' ? 'Current status' : '当前状态',
+  coverage: lang === 'en' ? 'What is covered' : '已覆盖',
+  changes: lang === 'en' ? 'What changed in this certification pass' : '本次认证变化',
+  gaps: lang === 'en' ? 'Gap register' : '缺口表',
+};
+const groups = [
+  { key: 'resolved', label: labels.resolved, items: doc.gapRegister.filter((gap) => gap.status === 'resolved') },
+  { key: 'open', label: labels.open, items: doc.gapRegister.filter((gap) => gap.status === 'open') },
+  { key: 'out-of-scope', label: labels.out, items: doc.gapRegister.filter((gap) => gap.status === 'out-of-scope') },
+];
+---
+<Base title={title} lang={lang}>
+  <section class="wrap section editorial-hero">
+    <p class="eyebrow">{lang === 'en' ? 'Status' : '状态'}</p>
+    <h1>{title}</h1>
+    <p class="hero-copy">{intro}</p>
+    <p class="source-summary"><strong>{lang === 'en' ? doc.statusLabelEn : doc.statusLabelZh}</strong></p>
+  </section>
+
+  <section class="wrap section" style="max-width: 60rem;">
+    <div class="story-body">
+      <h2>{labels.coverage}</h2>
+      <dl class="image-meta">
+        <dt>{lang === 'en' ? 'Stories' : '故事'}</dt><dd>{doc.coverage.stories}</dd>
+        <dt>{lang === 'en' ? 'AI review records' : 'AI 审读记录'}</dt><dd>{doc.coverage.ai_total}</dd>
+        <dt>{lang === 'en' ? 'Claims' : 'claims'}</dt><dd>{doc.coverage.claims}</dd>
+        <dt>{lang === 'en' ? 'Images with museum record' : '有馆藏记录的图像'}</dt><dd>{doc.coverage.images.with_museum}/{doc.coverage.images.total}</dd>
+        <dt>{lang === 'en' ? 'Images with accession number' : '有入藏号的图像'}</dt><dd>{doc.coverage.images.with_accession}</dd>
+      </dl>
+
+      <h2>{labels.changes}</h2>
+      <ul>
+        <li>{lang === 'en' ? 'Review status changed from a mixed internal/external label to an explicit all-AI record; no human review is claimed.' : '审读状态从混合的 internal/external 改为明确的全 AI 记录；不声称人类审读。'}</li>
+        <li>{lang === 'en' ? 'All 358 stories now carry a per-story AI review note with sources, claims, images and English-residue evidence.' : '358 篇全部写入逐篇 AI 审读备注，记录来源、claims、图像与英文残留证据。'}</li>
+        <li>{lang === 'en' ? 'A twelve-story AI blind rubric audit and a sixty-reading AI reader simulation were added.' : '新增 12 篇 AI 盲评与 60 次 AI 读者模拟阅读。'}</li>
+        <li>{lang === 'en' ? 'One missing Cleveland accession number was filled (2002.3), raising accession coverage to 822/832.' : '补上 1 个缺失的 Cleveland 入藏号（2002.3），入藏号覆盖升至 822/832。'}</li>
+      </ul>
+
+      <h2>{labels.gaps}</h2>
+      {groups.map((group) => (
+        <section>
+          <h3>{group.label} <span class="source-summary">({group.items.length})</span></h3>
+          <div class="correction-list">
+            {group.items.map((gap) => (
+              <article class="correction-entry">
+                <h4>{lang === 'en' ? gap.labelEn : gap.labelZh}</h4>
+                <p>{lang === 'en' ? gap.noteEn : gap.noteZh}</p>
+                <p class="source-summary">{lang === 'en' ? 'Owner' : '负责人'}: {lang === 'en' ? gap.ownerEn : gap.ownerZh}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <p class="source-summary">{lang === 'en' ? doc.limitationsEn : doc.limitationsZh}</p>
+    </div>
+
+    <p style="margin-top: 2.5rem; font-family: var(--sans); font-size: 0.78rem;">
+      <a href={`${prefix}/certification/`}>{lang === 'en' ? 'Certification record' : '认证记录'} →</a>
+      {' · '}
+      <a href={`${prefix}/standards/`}>{lang === 'en' ? 'Standards' : '编辑标准'} →</a>
+      {' · '}
+      <a href={`${prefix}/corrections/`}>{lang === 'en' ? 'Corrections' : '更正记录'} →</a>
+      {' · '}
+      <a href="https://github.com/cnsexorg/poignant-love-stories/blob/main/editorial/reviews.json">{lang === 'en' ? 'Review dossier (JSON)' : '审读档案（JSON）'} →</a>
+    </p>
+  </section>
+</Base>

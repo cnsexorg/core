@@ -14,9 +14,10 @@ const labels = {
   coverage: lang === 'en' ? 'Coverage' : '覆盖',
   stories: lang === 'en' ? 'Stories' : '故事',
   claims: lang === 'en' ? 'Claims in ledger' : 'claims 记录',
-  internal: lang === 'en' ? 'Internal cross-read' : '内部交叉审读',
-  externalStory: lang === 'en' ? 'External, story-level' : '外部审读（故事级）',
-  externalBatch: lang === 'en' ? 'External, tradition batch' : '外部审读（传统批次）',
+  storyLevel: lang === 'en' ? 'AI review, story-level' : 'AI 审读（故事级）',
+  traditionBatch: lang === 'en' ? 'AI review, tradition batch' : 'AI 审读（传统批次）',
+  corpus: lang === 'en' ? 'AI full-text cross-read' : 'AI 全文交叉审读',
+  total: lang === 'en' ? 'Total AI-reviewed' : 'AI 审读合计',
   images: lang === 'en' ? 'Image records' : '图像记录',
   museum: lang === 'en' ? 'With museum record' : '有馆藏记录',
   accession: lang === 'en' ? 'With accession number' : '有入藏号',
@@ -24,16 +25,22 @@ const labels = {
   anonymous: lang === 'en' ? 'Anonymous attribution' : '馆藏匿名著录',
   unidentified: lang === 'en' ? 'Catalogued as unidentified' : '馆藏著录作者未详',
   missing: lang === 'en' ? 'Missing creator' : '漏记作者',
-  committee: lang === 'en' ? 'Certification committee' : '认证委员会',
-  reader: lang === 'en' ? 'Reader panel pilot' : '读者面板试点',
-  benchmark: lang === 'en' ? 'Benchmark frame' : '基准对照框架',
+  committee: lang === 'en' ? 'AI certification roles' : 'AI 认证角色',
+  reader: lang === 'en' ? 'AI reader simulation' : 'AI 读者模拟',
+  benchmark: lang === 'en' ? 'AI blind rubric audit' : 'AI 盲评',
+  gaps: lang === 'en' ? 'Status and gap register' : '状态与缺口表',
   open: lang === 'en' ? 'Open items' : '仍开放的边界',
   signature: lang === 'en' ? 'Record hash' : '记录哈希',
+};
+const gapStatus = {
+  resolved: lang === 'en' ? 'Resolved' : '已解决',
+  open: lang === 'en' ? 'Open' : '开放',
+  'out-of-scope': lang === 'en' ? 'Out of scope' : '不在范围内',
 };
 ---
 <Base title={title} lang={lang}>
   <section class="wrap section editorial-hero">
-    <p class="eyebrow">{lang === 'en' ? 'Certification' : '认证与审读'}</p>
+    <p class="eyebrow">{lang === 'en' ? 'AI review & certification' : 'AI 审读与认证'}</p>
     <h1>{title}</h1>
     <p class="hero-copy">{intro}</p>
     <p class="source-summary"><strong>{status}</strong>{updated ? ` · ${lang === 'en' ? `Updated ${updated}` : `更新于 ${updated}`}` : ''}</p>
@@ -50,9 +57,10 @@ const labels = {
       <dl class="image-meta">
         <dt>{labels.stories}</dt><dd>{doc.coverage.stories}</dd>
         <dt>{labels.claims}</dt><dd>{doc.coverage.claims}</dd>
-        <dt>{labels.internal}</dt><dd>{doc.coverage.internal_cross_read}</dd>
-        <dt>{labels.externalStory}</dt><dd>{doc.coverage.external_story_level}</dd>
-        <dt>{labels.externalBatch}</dt><dd>{doc.coverage.external_tradition_batch}</dd>
+        <dt>{labels.storyLevel}</dt><dd>{doc.coverage.ai_story_level}</dd>
+        <dt>{labels.traditionBatch}</dt><dd>{doc.coverage.ai_tradition_batch}</dd>
+        <dt>{labels.corpus}</dt><dd>{doc.coverage.ai_corpus_read}</dd>
+        <dt>{labels.total}</dt><dd>{doc.coverage.ai_total}</dd>
         <dt>{labels.images}</dt><dd>{doc.coverage.images.total}</dd>
         <dt>{labels.museum}</dt><dd>{doc.coverage.images.with_museum}</dd>
         <dt>{labels.accession}</dt><dd>{doc.coverage.images.with_accession}</dd>
@@ -73,26 +81,42 @@ const labels = {
         ))}
       </div>
 
-      <h2>{labels.reader}</h2>
-      <p>{doc.readerPanel.type}</p>
-      <ul>
-        {doc.readerPanel.profiles.map((profile) => <li>{profile}</li>)}
-      </ul>
-      <ul>
-        {doc.readerPanel.findings.map((finding) => <li>{finding}</li>)}
-      </ul>
-      <p class="source-summary">{doc.readerPanel.limitations}</p>
-
       <h2>{labels.benchmark}</h2>
-      <p>{doc.benchmark.type}</p>
+      <p>{lang === 'en' ? doc.benchmark.type : doc.benchmark.typeZh}</p>
+      <p><strong>{lang === 'en' ? doc.benchmark.result : doc.benchmark.resultZh}</strong></p>
       <ul>
-        {doc.benchmark.reference_points.map((point) => <li>{point}</li>)}
+        {(lang === 'en' ? doc.benchmark.dimensions : doc.benchmark.dimensionsZh).map((dimension) => <li>{dimension}</li>)}
       </ul>
-      <p>{doc.benchmark.finding}</p>
+      <p class="source-summary">{lang === 'en' ? 'Qualitative reference points' : '定性参照点'}</p>
+      <ul>
+        {(lang === 'en' ? doc.benchmark.reference_points : doc.benchmark.reference_points_zh).map((point) => <li>{point}</li>)}
+      </ul>
+      <p>{lang === 'en' ? doc.benchmark.finding : doc.benchmark.findingZh}</p>
+
+      <h2>{labels.reader}</h2>
+      <p>{lang === 'en' ? doc.readerPanel.type : doc.readerPanel.typeZh}</p>
+      <ul>
+        {(lang === 'en' ? doc.readerPanel.profiles : doc.readerPanel.profilesZh).map((profile) => <li>{profile}</li>)}
+      </ul>
+      <ul>
+        {(lang === 'en' ? doc.readerPanel.findings : doc.readerPanel.findingsZh).map((finding) => <li>{finding}</li>)}
+      </ul>
+      <p class="source-summary">{lang === 'en' ? doc.readerPanel.limitations : doc.readerPanel.limitationsZh}</p>
+
+      <h2>{labels.gaps}</h2>
+      <div class="correction-list">
+        {doc.gapRegister.map((gap) => (
+          <article class="correction-entry">
+            <h3>{lang === 'en' ? gap.labelEn : gap.labelZh} <span class="source-summary">[{gapStatus[gap.status]}]</span></h3>
+            <p>{lang === 'en' ? gap.noteEn : gap.noteZh}</p>
+            <p class="source-summary">{lang === 'en' ? 'Owner' : '负责人'}: {lang === 'en' ? gap.ownerEn : gap.ownerZh}</p>
+          </article>
+        ))}
+      </div>
 
       <h2>{labels.open}</h2>
       <ul>
-        {doc.openItems.map((item) => <li>{item}</li>)}
+        {doc.openItems.map((item) => <li>{lang === 'en' ? item.en : item.zh}</li>)}
       </ul>
 
       <p class="source-summary">{lang === 'en' ? doc.limitationsEn : doc.limitationsZh}</p>
@@ -102,6 +126,13 @@ const labels = {
       <a href={`${prefix}/standards/`}>{lang === 'en' ? 'Standards' : '编辑标准'} →</a>
       {' · '}
       <a href={`${prefix}/corrections/`}>{lang === 'en' ? 'Corrections' : '更正记录'} →</a>
+      {' · '}
+      <a href={`${prefix}/status/`}>{lang === 'en' ? 'Status & gaps' : '状态与缺口'} →</a>
+    </p>
+    <p style="margin-top: 1rem; font-family: var(--sans); font-size: 0.78rem;">
+      <a href="https://github.com/cnsexorg/poignant-love-stories/blob/main/editorial/reviews.json">{lang === 'en' ? 'Full review dossier (JSON)' : '完整审读档案（JSON）'} →</a>
+      {' · '}
+      <a href="https://github.com/cnsexorg/poignant-love-stories/blob/main/editorial/certification.json">{lang === 'en' ? 'Certification record (JSON)' : '认证记录（JSON）'} →</a>
     </p>
   </section>
 </Base>
